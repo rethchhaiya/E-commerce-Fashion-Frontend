@@ -1,0 +1,45 @@
+#root { min-height: 100vh; }
+.storefront { width: min(100% - 72px, 1320px); margin: 0 auto; }
+.site-header { height: 74px; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; border-bottom: 1px solid #e9e7e3; }
+.wordmark { font-family: Georgia, serif; font-size: 22px; letter-spacing: -.5px; }
+.site-header nav { display: flex; justify-content: center; gap: 32px; height: 100%; align-items: center; }
+.site-header nav a { font-size: 12px; color: #494744; height: 100%; display: flex; align-items: center; position: relative; }
+.site-header nav a.active { color: #111; }
+.site-header nav a.active::after { content: ''; position: absolute; height: 1px; background: #111; bottom: 20px; left: 0; right: 0; }
+.header-actions { display: flex; justify-content: flex-end; gap: 18px; }
+.icon-button { border: 0; padding: 4px; background: transparent; display: grid; place-items: center; cursor: pointer; }
+.icon-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.hero { display: grid; grid-template-columns: .85fr 1.15fr; gap: 7%; align-items: center; padding: 62px 0 92px; }
+.hero-copy { padding-left: 2px; }
+.eyebrow { font-size: 9px; letter-spacing: 1.7px; color: #77736d; margin: 0 0 17px; }
+.hero h1 { font: 400 clamp(42px, 5vw, 68px)/1.04 Georgia, 'Times New Roman', serif; letter-spacing: -1.8px; margin: 0 0 22px; }
+.hero-description { color: #67645f; font-size: 13px; margin: 0 0 28px; }
+.button { display: inline-flex; align-items: center; justify-content: center; background: #111; color: white; border: 1px solid #111; min-height: 44px; padding: 0 22px; font-size: 11px; font-weight: 500; transition: background .2s, color .2s; }
+.button:hover { background: white; color: #111; }
+.button-dark { gap: 25px; }
+.hero-image { height: clamp(290px, 34vw, 450px); background: #e9e8e4 url('https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1500&q=90') center 42%/cover; filter: grayscale(1); }
+.featured { padding: 0 0 82px; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 24px; }
+.section-heading .eyebrow { margin-bottom: 8px; }
+.section-heading h2 { margin: 0; font: 400 32px/1.2 Georgia, 'Times New Roman', serif; letter-spacing: -.4px; }
+.view-all { font-size: 11px; border-bottom: 1px solid #222; padding-bottom: 5px; margin-bottom: 3px; }
+.product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.product-image-wrap { position: relative; overflow: hidden; background: #f0efec; aspect-ratio: .83; }
+.product-image { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1); transition: transform .45s; }
+.product-card:hover .product-image { transform: scale(1.035); }
+.discount { position: absolute; left: 11px; top: 11px; background: #d62828; color: #fff; padding: 5px 7px; font-size: 10px; }
+.quick-add { position: absolute; bottom: 12px; right: 12px; width: 34px; height: 34px; border: 0; background: white; font-size: 22px; font-weight: 300; cursor: pointer; }
+.product-meta { display: flex; justify-content: space-between; gap: 8px; align-items: start; padding: 12px 0 10px; }
+.product-meta h3 { font-size: 12px; font-weight: 500; margin: 0 0 5px; }
+.rating { font-size: 10px; color: #696761; margin: 0; }.rating span { color: #111; }
+.price { font-size: 11px; white-space: nowrap; }
+.product-order { width: 100%; min-height: 37px; }
+footer { border-top: 1px solid #e9e7e3; min-height: 64px; display: flex; align-items: center; justify-content: space-between; color: #6d6963; font-size: 10px; letter-spacing: 1px; }
+footer a { letter-spacing: 0; color: #111; }
+@media (max-width: 720px) {
+  .storefront { width: min(100% - 36px, 560px); }
+  .site-header { height: 64px; grid-template-columns: 1fr auto; }.site-header nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 0; height: 40px; border-top: 1px solid #eee; }.site-header nav a.active::after { bottom: 7px; }.header-actions { position: absolute; right: 18px; top: 22px; }
+  .hero { grid-template-columns: 1fr; gap: 28px; padding: 50px 0 64px; }.hero h1 { font-size: 49px; }.hero-image { height: 300px; }
+  .section-heading h2 { font-size: 27px; }.product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; }.product-meta { flex-direction: column; gap: 5px; }
+}
+@media (max-width: 380px) { .product-grid { grid-template-columns: 1fr; }.product-image-wrap { aspect-ratio: .95; } }

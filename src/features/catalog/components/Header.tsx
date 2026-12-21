@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Menu, Search, ShoppingBag, X } from 'lucide-react'
+import { useAuth } from '../../../context/auth-context'
+import { useCartDrawer } from '../../cart/cart-drawer-context'
 
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111]'
@@ -12,12 +14,10 @@ const desktopNav = [
   { label: 'Contact', href: '/#contact' },
 ]
 
-interface HeaderProps {
-  cartCount?: number
-}
-
-export default function Header({ cartCount = 3 }: HeaderProps) {
+export default function Header() {
   const { pathname } = useLocation()
+  const { customer, logout } = useAuth()
+  const { bagCount, open: openCart } = useCartDrawer()
   const [menuOpen, setMenuOpen] = useState(false)
   const productActive = pathname.startsWith('/product')
 
@@ -31,7 +31,7 @@ export default function Header({ cartCount = 3 }: HeaderProps) {
     }`
 
   return (
-    <header className="relative border-b border-[#e3e2de] bg-linear-to-b from-[#f3f3f1] via-[#fafaf9] to-white">
+    <header className="sticky top-0 z-40 border-b border-[#e3e2de] bg-linear-to-b from-[#f3f3f1] via-[#fafaf9] to-white">
       <div className="grid h-23 grid-cols-[1fr_auto_1fr] items-center max-[720px]:h-18 max-[720px]:grid-cols-[1fr_auto]">
         <Link
           className={`justify-self-start font-serif text-[26px] leading-none tracking-[-0.5px] text-[#111] max-[720px]:text-[23px] ${focusRing}`}
@@ -67,24 +67,40 @@ export default function Header({ cartCount = 3 }: HeaderProps) {
           </button>
 
           <button
-            aria-label={`Shopping bag, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+            aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`}
             className={`relative grid cursor-pointer place-items-center border-0 bg-transparent p-1 text-[#111] transition-opacity hover:opacity-60 ${focusRing}`}
             type="button"
+            onClick={openCart}
           >
             <ShoppingBag aria-hidden="true" size={19} strokeWidth={1.5} />
-            {cartCount > 0 && (
+            {bagCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 grid h-4.5 w-4.5 place-items-center rounded-full bg-[#111] text-[10px] leading-none text-white">
-                {cartCount}
+                {bagCount}
               </span>
             )}
           </button>
 
-          <Link
-            className={`hidden h-9.5 items-center border border-[#1b1b1b] px-5 text-[12px] text-[#111] transition-colors hover:bg-[#111] hover:text-white min-[721px]:inline-flex ${focusRing}`}
-            to="/login"
-          >
-            Sign In
-          </Link>
+          {customer ? (
+            <>
+              <span className="hidden text-[11px] text-[#54524e] min-[721px]:inline">
+                {customer.userName}
+              </span>
+              <button
+                className={`hidden h-9.5 cursor-pointer items-center border border-[#1b1b1b] bg-transparent px-5 text-[12px] text-[#111] transition-colors hover:bg-[#111] hover:text-white min-[721px]:inline-flex ${focusRing}`}
+                type="button"
+                onClick={logout}
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <Link
+              className={`hidden h-9.5 items-center border border-[#1b1b1b] px-5 text-[12px] text-[#111] transition-colors hover:bg-[#111] hover:text-white min-[721px]:inline-flex ${focusRing}`}
+              to="/login"
+            >
+              Sign In
+            </Link>
+          )}
 
           <button
             aria-controls="mobile-menu"
@@ -143,13 +159,31 @@ export default function Header({ cartCount = 3 }: HeaderProps) {
             >
               <Search aria-hidden="true" size={19} strokeWidth={1.5} />
             </button>
-            <Link
-              className="inline-flex h-9.5 flex-1 items-center justify-center border border-[#1b1b1b] px-5 text-[12px] text-[#111] transition-colors hover:bg-[#111] hover:text-white"
-              to="/login"
-              onClick={() => setMenuOpen(false)}
-            >
-              Sign In
-            </Link>
+            {customer ? (
+              <>
+                <span className="min-w-0 flex-1 truncate text-[12px] text-[#54524e]">
+                  {customer.userName}
+                </span>
+                <button
+                  className="inline-flex h-9.5 flex-1 cursor-pointer items-center justify-center border border-[#1b1b1b] bg-transparent px-5 text-[12px] text-[#111] transition-colors hover:bg-[#111] hover:text-white"
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    logout()
+                  }}
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <Link
+                className="inline-flex h-9.5 flex-1 items-center justify-center border border-[#1b1b1b] px-5 text-[12px] text-[#111] transition-colors hover:bg-[#111] hover:text-white"
+                to="/login"
+                onClick={() => setMenuOpen(false)}
+              >
+                Sign In
+              </Link>
+            )}
           </div>
         </div>
       )}

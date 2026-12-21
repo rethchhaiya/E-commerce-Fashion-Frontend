@@ -16,6 +16,7 @@ The backend lives in the folder next to this one: `../E-commerce-Backend`.
 - TanStack Query (server state and form mutations)
 - axios (calls the backend API)
 - react-hook-form + zod (form handling and validation)
+- lucide-react (icons)
 - oxlint (code checker)
 
 ## How to run it
@@ -37,9 +38,10 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 
 | Route | File | What it does |
 |---|---|---|
-| `/` | `src/pages/HomePage.tsx` | Landing page with hero, hardcoded featured products, static layout |
+| `/` | `src/pages/HomePage.tsx` | Landing page with hero, hardcoded featured products (cards link to `/product`), static layout |
 | `/login` | `src/pages/LoginPage.tsx` | Email + password form, calls backend login, then goes to `/` |
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then goes to `/` |
+| `/product` | `src/pages/ProductDetailPage.tsx` | Product detail page: image, title, rating, price, description, size picker, quantity stepper, Order button |
 
 ## How login works
 
@@ -61,8 +63,11 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - `src/context/AuthProvider.tsx` — holds the logged-in user and login/register/logout functions.
 - `src/context/auth-context.ts` — the React context and `useAuth()` hook.
 - `src/lib/api-error.ts` — turns backend errors into readable text. It also handles `429 Too Many Requests` and reads the `Retry-After` header to tell the user how many seconds to wait.
-- `src/components/Navbar.tsx`, `Footer.tsx` — shared layout pieces used by every page.
-- `src/index.css` — imports Tailwind and sets base styles.
+- `src/components/Navbar.tsx`, `Footer.tsx` — shared home layout pieces.
+- `src/features/catalog/data/product.ts` — one product object (`productDetail`) that the product page reads. Replace `image` there with the real photo path.
+- `src/features/catalog/components/` — product page pieces: `Header.tsx`, `Footer.tsx`, `ProductImage.tsx`, `ProductInfo.tsx`, `SizeSelector.tsx`, `QuantityStepper.tsx`.
+- `public/images/products/tailored-wool-coat.svg` — placeholder product image. Swap the file or update `image` in the product object.
+- `src/index.css` — imports Tailwind, defines the fonts, sets base styles. Fonts: Libre Baskerville (`font-serif`) for logo and product title, Alata (`font-sans`) for everything else; loaded from Google Fonts in `index.html`.
 
 ## Styling rules
 
@@ -98,11 +103,12 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Navbar shows sign-in button or user name + sign out
 - [x] 429 handling with wait time
 - [x] Docker build for the frontend
+- [x] Product detail page (`/product`) with header/footer, size selector, quantity stepper and mobile menu
 
 ## What to build next
 
 - [ ] Real product list from the API (`GET /api/product` and `GET /api/product-variants`) instead of hardcoded products
-- [ ] Product detail page
+- [ ] Wire the "Order" button on the product page to the cart API
 - [ ] Shopping bag / cart page (`POST /api/cart-items`) — needs login
 - [ ] Checkout page: choose address, create order (`POST /api/order`)
 - [ ] Address book page (list, add, edit, default address)
@@ -116,6 +122,8 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 
 ## Before you commit
 
-- Run `npm run lint` and `npm run build`.
-- Write a clear commit message, for example `feat(frontend): add product catalog page`.
+- **Do not commit automatically.** The user tests changes first, then explicitly asks for a commit.
+- Work on a feature branch and leave changes uncommitted until the user approves.
+- Run `npm run lint` and `npm run build` before reporting the change as ready.
+- Write a clear commit message when asked, for example `feat(frontend): add product catalog page`.
 - Do not commit `.env` files.

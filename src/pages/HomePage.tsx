@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 
@@ -45,7 +46,7 @@ function HomePage() {
         </div>
         <div className="grid grid-cols-4 gap-6 max-[720px]:grid-cols-2 max-[720px]:gap-x-3.5 max-[720px]:gap-y-7 max-[380px]:grid-cols-1">
           {products.map((product) => (
-            <article className="group" key={product.name}>
+            <article className="group relative" key={product.name}>
               <div className="relative aspect-83/100 overflow-hidden bg-[#f0efec] max-[380px]:aspect-95/100">
                 <img
                   className="block h-full w-full object-cover grayscale transition-transform duration-450 group-hover:scale-[1.035]"
@@ -53,16 +54,21 @@ function HomePage() {
                   alt={product.name}
                 />
                 <span className="absolute top-2.75 left-2.75 bg-[#d62828] px-1.75 py-1.25 text-[10px] text-white">{product.discount}</span>
-                <button className="absolute right-3 bottom-3 h-8.5 w-8.5 cursor-pointer border-0 bg-white text-[22px] font-light" aria-label={`Add ${product.name} to bag`}>+</button>
+                <button className="absolute right-3 bottom-3 z-10 h-8.5 w-8.5 cursor-pointer border-0 bg-white text-[22px] font-light" type="button" aria-label={`Add ${product.name} to bag`}>+</button>
               </div>
-              <div className="flex items-start justify-between gap-2 pt-3 pb-2.5 max-[720px]:flex-col max-[720px]:gap-1.25">
+              <div className="pointer-events-none flex items-start justify-between gap-2 pt-3 pb-2.5 max-[720px]:flex-col max-[720px]:gap-1.25">
                 <div>
-                  <h3 className="mb-1.25 text-xs font-medium">{product.name}</h3>
+                  <h3 className="mb-1.25 text-xs font-medium group-hover:underline group-hover:underline-offset-4">{product.name}</h3>
                   <p className="m-0 text-[10px] text-[#696761]"><span className="text-[#111]" aria-hidden="true">★</span> {product.rating}</p>
                 </div>
                 <span className="text-[11px] whitespace-nowrap">{product.price}</span>
               </div>
-              <a className={`${buttonBase} min-h-9.25 w-full`} href="#contact">Order</a>
+              <Link
+                aria-label={`View ${product.name}`}
+                className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111]"
+                to="/product"
+              />
+              <Link className={`${buttonBase} relative z-10 min-h-9.25 w-full`} to="/product">Order</Link>
             </article>
           ))}
         </div>

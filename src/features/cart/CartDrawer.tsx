@@ -41,7 +41,7 @@ function TabButton({
     >
       {label}
       <span
-        className={`grid h-4 min-w-4 place-items-center rounded-full px-1 text-[9px] leading-none ${
+        className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] leading-4 tracking-normal tabular-nums ${
           active ? 'bg-[#111] text-white' : 'bg-[#eceae6] text-[#494744]'
         }`}
       >

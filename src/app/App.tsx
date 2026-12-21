@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation, type Location } from 'react-router-dom'
+import ScrollToTop from '../components/ScrollToTop'
 import { useAuth } from '../context/auth-context'
 import CartDrawer from '../features/cart/CartDrawer'
 import { CartDrawerProvider } from '../features/cart/CartDrawerProvider'
@@ -19,6 +20,7 @@ function AppRoutes() {
 
   return (
     <>
+      <ScrollToTop />
       <Routes location={backgroundLocation ?? location}>
         <Route path="/" element={<HomePage />} />
         <Route path="/product/:productId" element={<ProductDetailPage />} />

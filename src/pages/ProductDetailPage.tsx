@@ -17,7 +17,7 @@ import {
 import { getApiErrorMessage } from '../lib/api-error'
 
 const sectionClass =
-  'grid grid-cols-[47%_1fr] items-start gap-x-[6.5%] pb-22 max-[820px]:grid-cols-1 max-[820px]:gap-y-9 max-[720px]:pb-16'
+  'grid grid-cols-[42%_1fr] items-start gap-x-[6.5%] pb-22 max-[820px]:grid-cols-1 max-[820px]:gap-y-9 max-[720px]:pb-16'
 
 function ProductDetailSkeleton() {
   return (

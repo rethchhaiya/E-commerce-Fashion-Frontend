@@ -75,7 +75,7 @@ export default function ProductInfo({ product, variants, reviews }: ProductInfoP
 
   return (
     <div className="pt-1 max-[820px]:pt-0">
-      <h1 className="font-serif text-[clamp(32px,3.4vw,48px)] leading-[1.15] font-normal tracking-[-0.02em] text-[#111]">
+      <h1 className="font-serif text-[clamp(15px,2.0vw,27px)] leading-[1.15] font-normal tracking-[-0.02em] text-[#111]">
         {product.name}
       </h1>
 

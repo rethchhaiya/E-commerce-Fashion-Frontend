@@ -42,6 +42,7 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 | `/login` | `src/pages/LoginPage.tsx` | Email + password form, calls backend login, then returns to the previous page (or `/`) |
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then returns to the previous page (or `/`) |
 | `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
+| `/cart` | `src/features/cart/CartDrawer.tsx` | Slide-in bag drawer (also opened from the bag icons): Bag and Wishlist tabs, size/quantity editing, sold-out handling and totals |
 
 ## How login works
 
@@ -66,6 +67,10 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - `src/components/Navbar.tsx`, `Footer.tsx` — shared home layout pieces.
 - `src/features/catalog/api/products.ts` — API calls for products, product variants and reviews.
 - `src/features/cart/api/cart.ts` — cart API calls and `addVariantToBag`, which finds or creates the active cart, then adds or updates the cart item.
+- `src/features/cart/CartDrawer.tsx` — the slide-in bag drawer (tabs, item rows, totals, checkout placeholder).
+- `src/features/cart/CartDrawerProvider.tsx`, `cart-drawer-context.ts` (`useCartDrawer`) and `hooks/useBag.ts` — drawer open/close state, the shared bag query and the header badge count.
+- `src/features/cart/wishlist.ts` + `components/BagItemRow.tsx`, `components/WishlistRow.tsx` — localStorage wishlist helpers and the drawer item rows.
+- `src/components/ScrollToTop.tsx` + `src/lib/scroll-to-top.ts` — resets scroll after navigation (skips the drawer and back/forward).
 - `src/features/cart/types/cart.ts` — TypeScript shapes matching the backend cart and cart item responses.
 - `src/features/catalog/types/catalog.ts` — TypeScript shapes matching the backend responses (`Product`, `ProductVariant`, `Review`, `Category`).
 - `src/features/catalog/constants.ts` — `PRODUCT_IMAGE_PLACEHOLDER` used when a product has no `imageUrl`.
@@ -93,6 +98,16 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - The backend does not check or reserve stock for cart items. Stock is checked when the cart is converted to an order, so the product page still limits the quantity to the selected variant's stock.
 - On success the page shows "Added to bag."; changing the variant or quantity clears the message.
 - If the backend answers `401` (for example an expired token), the app signs the user out and sends them to `/login`.
+
+## How the cart drawer works
+
+- The bag icons in `Navbar` and the product `Header` call `useCartDrawer().open`, which goes to `/cart` while saving the current page as `backgroundLocation`, so the drawer slides in over the page you were on. Visiting `/cart` directly opens it over the home page.
+- Closing (×, overlay or Esc) returns to the previous page, or to `/` when `/cart` was opened directly. Page scroll is locked while the drawer is open.
+- Bag data comes from one shared query (`useBag`, key `['bag', customerId]`), so the header badge and the drawer always agree. Each cart item is matched with its variant and product to show image, name, SKU, color (first part of `variantName`, e.g. "Black / Medium"), price and stock.
+- Changing size or quantity uses `PUT /api/cart-items/{id}`; removing uses `DELETE`. Every mutation invalidates `['bag']`, and so does adding to bag from the product page, so the drawer and badge update without a refresh.
+- An item is sold out when its variant or product is missing/inactive or its stock is 0. It is faded and labelled, its dropdowns are disabled, and it is left out of the amount to pay. Checkout is disabled when no available items remain.
+- Wishlist is client-side only (`localStorage['fashion-shop-wishlist']`) because the backend has no wishlist endpoint. "Move to wishlist" removes the bag item and saves it; the Wishlist tab can move it back to the bag.
+- The backend has no discount or delivery fields for the cart, so an item shows only its final price (the struck price/discount appears if an original price exists) and delivery is shown as Free. The Checkout button is a placeholder until the checkout page exists.
 
 ## Styling rules
 
@@ -133,15 +148,17 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Home and product detail pages load real products, variants and reviews from the backend API
 - [x] Inactive or missing products show an unavailable message instead of product details; catalog queries stay fresh for 60 seconds
 - [x] "Order" button on the product page adds the selected variant and quantity to the bag via the cart API (login required, returns to the product page after signing in)
+- [x] Slide-in cart drawer at `/cart` (also opened by the bag icons) with Bag and Wishlist tabs, size/quantity editing, sold-out handling and totals
+- [x] Real bag count in the header badges; the bag updates immediately after adding from the product page
+- [x] Product header and home navbar show the signed-in user consistently
+- [x] Sticky navigation and scroll-to-top on page changes
 
 ## What to build next
 
 - [ ] Wire the "+" button on home product cards to the cart API
-- [ ] Load the real bag item count into the header badge
 - [ ] Add discount/compare-at price support to the backend and show the red discount badge again
 - [ ] Product catalog page with search and category filtering
-- [ ] Shopping bag / cart page (list items, change quantity, remove item) — needs login
-- [ ] Checkout page: choose address, create order (`POST /api/order`)
+- [ ] Checkout page: choose address, create order (`POST /api/order`) and wire the drawer's Checkout button
 - [ ] Address book page (list, add, edit, default address)
 - [ ] Order history page (`GET /api/order`)
 - [ ] Profile page (`GET /api/customer/me`, `PUT /api/customer/me`)

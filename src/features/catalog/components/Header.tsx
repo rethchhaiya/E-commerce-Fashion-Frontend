@@ -7,7 +7,7 @@ const focusRing =
 
 const desktopNav = [
   { label: 'Home', href: '/' },
-  { label: 'Product', href: '/product' },
+  { label: 'Product', href: '/#products' },
   { label: 'About', href: '/#about' },
   { label: 'Contact', href: '/#contact' },
 ]

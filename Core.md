@@ -38,10 +38,10 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 
 | Route | File | What it does |
 |---|---|---|
-| `/` | `src/pages/HomePage.tsx` | Landing page with hero, hardcoded featured products (cards link to `/product`), static layout |
+| `/` | `src/pages/HomePage.tsx` | Landing page with hero and featured products from `GET /api/product` (cards link to `/product/:id`) |
 | `/login` | `src/pages/LoginPage.tsx` | Email + password form, calls backend login, then goes to `/` |
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then goes to `/` |
-| `/product` | `src/pages/ProductDetailPage.tsx` | Product detail page: image, title, rating, price, description, size picker, quantity stepper, Order button |
+| `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
 
 ## How login works
 
@@ -64,10 +64,23 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - `src/context/auth-context.ts` — the React context and `useAuth()` hook.
 - `src/lib/api-error.ts` — turns backend errors into readable text. It also handles `429 Too Many Requests` and reads the `Retry-After` header to tell the user how many seconds to wait.
 - `src/components/Navbar.tsx`, `Footer.tsx` — shared home layout pieces.
-- `src/features/catalog/data/product.ts` — one product object (`productDetail`) that the product page reads. Replace `image` there with the real photo path.
+- `src/features/catalog/api/products.ts` — API calls for products, product variants and reviews.
+- `src/features/catalog/types/catalog.ts` — TypeScript shapes matching the backend responses (`Product`, `ProductVariant`, `Review`, `Category`).
+- `src/features/catalog/constants.ts` — `PRODUCT_IMAGE_PLACEHOLDER` used when a product has no `imageUrl`.
 - `src/features/catalog/components/` — product page pieces: `Header.tsx`, `Footer.tsx`, `ProductImage.tsx`, `ProductInfo.tsx`, `SizeSelector.tsx`, `QuantityStepper.tsx`.
-- `public/images/products/tailored-wool-coat.svg` — placeholder product image. Swap the file or update `image` in the product object.
+- `src/lib/format-price.ts` — shared USD price formatter.
+- `public/images/products/tailored-wool-coat.svg` — placeholder product image (used when `imageUrl` is missing).
 - `src/index.css` — imports Tailwind, defines the fonts, sets base styles. Fonts: Libre Baskerville (`font-serif`) for logo and product title, Alata (`font-sans`) for everything else; loaded from Google Fonts in `index.html`.
+
+## How product data works now
+
+- Home page calls `GET /api/product?active=true` and `GET /api/product-variants`, then shows each product card with its lowest active variant price. Products with no variants show "No price yet".
+- Product page calls `GET /api/product/{id}` first; if the product is inactive or missing, it shows "This product is no longer available." or the backend "not found" message and skips the variant and review calls. For active products it then calls `GET /api/product-variants` (filtered in the browser by `productId` and `isActive`) and `GET /api/reviews?productId={id}`.
+- Catalog queries (`HomePage` and `ProductDetailPage`) keep their data fresh for 60 seconds (`CATALOG_STALE_TIME_MS`) so page navigation does not burn the backend's 60 requests/minute rate limit.
+- The product page selects the first in-stock variant by default. Selecting another variant updates the price; out-of-stock variants are disabled.
+- Backend products have no discount or compare-at price, so the red discount badge and struck-through price are not shown. The components still accept a `discountLabel` for later.
+- Products with `imageUrl: null` fall back to the local placeholder image; the user said that is fine for now.
+- Reviews are empty in the current database, so the page shows "No reviews yet" until real reviews exist.
 
 ## Styling rules
 
@@ -103,12 +116,14 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Navbar shows sign-in button or user name + sign out
 - [x] 429 handling with wait time
 - [x] Docker build for the frontend
-- [x] Product detail page (`/product`) with header/footer, size selector, quantity stepper and mobile menu
+- [x] Product detail page (`/product/:productId`) with header/footer, size selector, quantity stepper and mobile menu
+- [x] Home and product detail pages load real products, variants and reviews from the backend API
 
 ## What to build next
 
-- [ ] Real product list from the API (`GET /api/product` and `GET /api/product-variants`) instead of hardcoded products
-- [ ] Wire the "Order" button on the product page to the cart API
+- [ ] Wire the "Order" button on the product page and home cards to the cart API (`POST /api/cart-items`)
+- [ ] Add discount/compare-at price support to the backend and show the red discount badge again
+- [ ] Product catalog page with search and category filtering
 - [ ] Shopping bag / cart page (`POST /api/cart-items`) — needs login
 - [ ] Checkout page: choose address, create order (`POST /api/order`)
 - [ ] Address book page (list, add, edit, default address)

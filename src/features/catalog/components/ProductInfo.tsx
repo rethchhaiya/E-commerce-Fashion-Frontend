@@ -1,24 +1,39 @@
 import { useState } from 'react'
 import { Star } from 'lucide-react'
-import type { ProductDetail } from '../data/product'
+import type { Product, ProductVariant, Review } from '../types/catalog'
+import { formatPrice } from '../../../lib/format-price'
 import QuantityStepper from './QuantityStepper'
 import SizeSelector from './SizeSelector'
 
 interface ProductInfoProps {
-  product: ProductDetail
+  product: Product
+  variants: ProductVariant[]
+  reviews: Review[]
 }
 
-function formatPrice(value: number, currency: string) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value)
-}
-
-export default function ProductInfo({ product }: ProductInfoProps) {
-  const [selectedSize, setSelectedSize] = useState(product.defaultSize)
+export default function ProductInfo({ product, variants, reviews }: ProductInfoProps) {
+  const initialVariant = variants.find((variant) => variant.stockQuantity > 0) ?? variants[0] ?? null
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(initialVariant?.id ?? null)
   const [quantity, setQuantity] = useState(1)
+
+  const selectedVariant = variants.find((variant) => variant.id === selectedVariantId) ?? null
+  const reviewCount = reviews.length
+  const averageRating = reviewCount
+    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviewCount
+    : null
+  const unavailable = selectedVariant === null || selectedVariant.stockQuantity <= 0
+  const maxQuantity = Math.max(1, selectedVariant?.stockQuantity ?? 1)
+
+  const sizeOptions = variants.map((variant) => ({
+    id: variant.id,
+    label: variant.variantName,
+    disabled: variant.stockQuantity <= 0,
+  }))
+
+  const selectVariant = (variantId: number) => {
+    setSelectedVariantId(variantId)
+    setQuantity(1)
+  }
 
   return (
     <div className="pt-1 max-[820px]:pt-0">
@@ -27,40 +42,50 @@ export default function ProductInfo({ product }: ProductInfoProps) {
       </h1>
 
       <div className="mt-4.5 flex items-center gap-2">
-        <Star aria-hidden="true" className="h-4 w-4 fill-[#111] text-[#111]" strokeWidth={1.5} />
-        <span className="text-[13px] text-[#111]">{product.rating.toFixed(1)}</span>
-        <span className="ml-1 text-[12px] text-[#77736d]">
-          {product.reviewCount} reviews
-        </span>
-      </div>
-
-      <div className="mt-6 flex items-baseline gap-3">
-        <span className="text-[24px] leading-none tracking-[-0.02em] text-[#111]">
-          {formatPrice(product.price, product.currency)}
-        </span>
-        {product.compareAtPrice !== null && (
-          <span className="text-[15px] text-[#8f8c87] line-through">
-            {formatPrice(product.compareAtPrice, product.currency)}
-          </span>
+        <Star
+          aria-hidden="true"
+          className={`h-4 w-4 ${averageRating !== null ? 'fill-[#111] text-[#111]' : 'fill-none text-[#77736d]'}`}
+          strokeWidth={1.5}
+        />
+        {averageRating !== null ? (
+          <>
+            <span className="text-[13px] text-[#111]">{averageRating.toFixed(1)}</span>
+            <span className="ml-1 text-[12px] text-[#77736d]">
+              {reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}
+            </span>
+          </>
+        ) : (
+          <span className="text-[12px] text-[#77736d]">No reviews yet</span>
         )}
       </div>
 
+      {selectedVariant ? (
+        <div className="mt-6 flex items-baseline gap-3">
+          <span className="text-[24px] leading-none tracking-[-0.02em] text-[#111]">
+            {formatPrice(selectedVariant.price)}
+          </span>
+        </div>
+      ) : (
+        <p className="mt-6 text-[13px] text-[#77736d]">Price unavailable</p>
+      )}
+
       <p className="mt-6 max-w-110 text-[14px] leading-[1.75] text-[#5b5955]">
-        {product.description}
+        {product.description?.trim() || 'No description available.'}
       </p>
 
       <div className="mt-9">
         <SizeSelector
-          selected={selectedSize}
-          sizes={product.sizes}
-          onSelect={setSelectedSize}
+          options={sizeOptions}
+          selectedId={selectedVariantId}
+          onSelect={selectVariant}
         />
       </div>
 
       <div className="mt-9 flex items-stretch gap-3">
-        <QuantityStepper value={quantity} onChange={setQuantity} />
+        <QuantityStepper max={maxQuantity} value={quantity} onChange={setQuantity} />
         <button
-          className="min-h-13 flex-1 cursor-pointer border border-[#111] bg-[#111] px-6 text-[13px] tracking-[0.02em] text-white transition-colors hover:bg-[#2a2a2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111] active:bg-black"
+          className="min-h-13 flex-1 cursor-pointer border border-[#111] bg-[#111] px-6 text-[13px] tracking-[0.02em] text-white transition-colors hover:bg-[#2a2a2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111] active:bg-black disabled:cursor-not-allowed disabled:border-[#c9c7c2] disabled:bg-[#c9c7c2] disabled:text-white disabled:hover:bg-[#c9c7c2]"
+          disabled={unavailable}
           type="button"
         >
           Order

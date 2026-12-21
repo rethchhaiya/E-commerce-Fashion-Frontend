@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
@@ -28,8 +28,12 @@ const errorClass = 'mt-1.5 text-[11px] text-[#d62828]'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { register: registerUser } = useAuth()
   const [formError, setFormError] = useState<string | null>(null)
+  const from = (location.state as { from?: unknown } | null)?.from
+  const redirectTo = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/'
+  const loginState = redirectTo === '/' ? undefined : { from: redirectTo }
 
   const {
     register,
@@ -40,7 +44,7 @@ export default function RegisterPage() {
   const mutation = useMutation({
     mutationFn: ({ userName, email, phone, password }: RegisterForm) =>
       registerUser({ userName, email, phone, password }),
-    onSuccess: () => navigate('/', { replace: true }),
+    onSuccess: () => navigate(redirectTo, { replace: true }),
     onError: (error) => setFormError(getApiErrorMessage(error, 'Unable to create your account. Please try again.')),
   })
 
@@ -145,7 +149,7 @@ export default function RegisterPage() {
 
           <p className="mt-6 text-[12px] text-[#67645f]">
             Already have an account?{' '}
-            <Link className="border-b border-[#111] text-[#111]" to="/login">Sign in</Link>
+            <Link className="border-b border-[#111] text-[#111]" state={loginState} to="/login">Sign in</Link>
           </p>
         </div>
       </section>

@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" role="img" aria-labelledby="title desc">
+  <title id="title">Tailored black wool coat on a hanger</title>
+  <desc id="desc">A long black double-breasted coat hanging against an off-white studio background.</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f6f2" />
+      <stop offset="0.55" stop-color="#f0efeb" />
+      <stop offset="1" stop-color="#e6e4df" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.38" r="0.62">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85" />
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.2" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="coat" x1="200" y1="300" x2="700" y2="1100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2b2b2b" />
+      <stop offset="0.3" stop-color="#181818" />
+      <stop offset="0.7" stop-color="#111111" />
+      <stop offset="1" stop-color="#090909" />
+    </linearGradient>
+    <linearGradient id="lapel" x1="310" y1="320" x2="590" y2="610" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#262626" />
+      <stop offset="0.55" stop-color="#1a1a1a" />
+      <stop offset="1" stop-color="#121212" />
+    </linearGradient>
+    <linearGradient id="wood" x1="230" y1="300" x2="670" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2a1d14" />
+      <stop offset="0.35" stop-color="#5a3f2c" />
+      <stop offset="0.55" stop-color="#6b4b34" />
+      <stop offset="0.8" stop-color="#452e1f" />
+      <stop offset="1" stop-color="#241810" />
+    </linearGradient>
+    <linearGradient id="metal" x1="440" y1="88" x2="500" y2="160" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3b3b3b" />
+      <stop offset="0.45" stop-color="#b9b9b9" />
+      <stop offset="0.7" stop-color="#6f6f6f" />
+      <stop offset="1" stop-color="#2c2c2c" />
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18" />
+    </filter>
+    <filter id="soft-small" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" />
+    </filter>
+  </defs>
+
+  <rect width="900" height="1200" fill="url(#bg)" />
+  <ellipse cx="450" cy="430" rx="430" ry="470" fill="url(#glow)" />
+
+  <ellipse cx="462" cy="1112" rx="258" ry="28" fill="#1a1814" opacity="0.16" filter="url(#soft)" />
+
+  <path
+    d="M450 86 C 500 86 504 150 464 167 C 449 173 450 190 450 207"
+    fill="none"
+    stroke="url(#metal)"
+    stroke-linecap="round"
+    stroke-width="9"
+  />
+
+  <path
+    d="M450 206 C 380 250 300 282 232 316 L 232 334 C 318 316 388 302 450 302 C 512 302 582 316 668 334 L 668 316 C 600 282 520 250 450 206 Z"
+    fill="url(#wood)"
+  />
+  <path
+    d="M262 314 C 330 288 392 268 450 240 C 508 268 570 288 638 314"
+    fill="none"
+    stroke="#7d5a40"
+    opacity="0.35"
+    stroke-width="3"
+  />
+
+  <path
+    d="M352 322
+       C 315 334 274 344 238 362
+       C 203 440 170 590 148 730
+       C 139 782 137 812 152 822
+       C 186 838 226 836 248 824
+       C 258 792 268 730 288 600
+       L 288 568
+       C 292 640 298 900 272 1088
+       C 360 1100 540 1100 628 1088
+       C 602 900 608 640 612 568
+       L 612 600
+       C 632 730 642 792 652 824
+       C 674 836 714 838 748 822
+       C 763 812 761 782 752 730
+       C 730 590 697 440 662 362
+       C 626 344 585 334 548 322
+       C 512 366 478 412 450 440
+       C 422 412 388 366 352 322 Z"
+    fill="url(#coat)"
+  />
+
+  <path
+    d="M352 322 C 388 366 422 412 450 440 C 478 412 512 366 548 322 C 512 330 486 346 450 370 C 414 346 388 330 352 322 Z"
+    fill="#070707"
+  />
+
+  <path
+    d="M352 322 C 330 360 310 400 300 444 L 418 604 L 450 538 L 398 388 Z"
+    fill="url(#lapel)"
+    stroke="#303030"
+    stroke-width="1.4"
+  />
+  <path
+    d="M548 322 C 570 360 590 400 600 444 L 482 604 L 450 538 L 502 388 Z"
+    fill="url(#lapel)"
+    stroke="#303030"
+    stroke-width="1.4"
+  />
+  <path
+    d="M300 444 L 418 604 M600 444 L 482 604"
+    fill="none"
+    stroke="#3a3a3a"
+    opacity="0.55"
+    stroke-width="1.5"
+  />
+
+  <path
+    d="M226 380 C 190 500 166 640 158 770"
+    fill="none"
+    stroke="#333333"
+    opacity="0.5"
+    stroke-linecap="round"
+    stroke-width="3"
+  />
+  <path
+    d="M674 380 C 710 500 734 640 742 770"
+    fill="none"
+    stroke="#333333"
+    opacity="0.5"
+    stroke-linecap="round"
+    stroke-width="3"
+  />
+  <path
+    d="M272 430 C 252 560 242 680 232 800"
+    fill="none"
+    stroke="#050505"
+    opacity="0.55"
+    stroke-linecap="round"
+    stroke-width="4"
+  />
+  <path
+    d="M628 430 C 648 560 658 680 668 800"
+    fill="none"
+    stroke="#050505"
+    opacity="0.55"
+    stroke-linecap="round"
+    stroke-width="4"
+  />
+  <path
+    d="M170 612 C 200 626 228 628 256 616 M730 612 C 700 626 672 628 644 616"
+    fill="none"
+    stroke="#3b3b3b"
+    opacity="0.3"
+    stroke-linecap="round"
+    stroke-width="2.5"
+  />
+  <path
+    d="M152 792 C 186 806 220 806 250 794 M748 792 C 714 806 680 806 650 794"
+    fill="none"
+    stroke="#3b3b3b"
+    opacity="0.5"
+    stroke-linecap="round"
+    stroke-width="2"
+  />
+
+  <path
+    d="M330 480 C 322 600 318 760 306 980 M570 480 C 578 600 582 760 594 980"
+    fill="none"
+    stroke="#333333"
+    opacity="0.42"
+    stroke-linecap="round"
+    stroke-width="2.5"
+  />
+  <path
+    d="M462 600 C 460 730 464 900 470 1080 M438 600 C 440 730 436 900 430 1080"
+    fill="none"
+    stroke="#2a2a2a"
+    opacity="0.25"
+    stroke-linecap="round"
+    stroke-width="2"
+  />
+  <path
+    d="M362 330 C 340 380 330 430 326 470 M538 330 C 560 380 570 430 574 470"
+    fill="none"
+    stroke="#3a3a3a"
+    opacity="0.4"
+    stroke-linecap="round"
+    stroke-width="1.8"
+  />
+
+  <path
+    d="M294 708 C 400 716 500 716 606 708 L 607 750 C 500 758 400 758 293 750 Z"
+    fill="#1b1b1b"
+  />
+  <path
+    d="M295 714 C 400 722 500 722 605 714 M294 744 C 400 752 500 752 606 744"
+    fill="none"
+    stroke="#3a3a3a"
+    opacity="0.55"
+    stroke-width="1.5"
+  />
+  <rect x="423" y="701" width="54" height="56" fill="none" stroke="#454545" stroke-width="6" />
+  <rect x="443" y="701" width="14" height="56" fill="none" stroke="#454545" stroke-width="4" />
+
+  <g fill="#060606" stroke="#3d3d3d" stroke-width="1.4">
+    <circle cx="398" cy="604" r="7.5" />
+    <circle cx="502" cy="604" r="7.5" />
+    <circle cx="398" cy="668" r="7.5" />
+    <circle cx="502" cy="668" r="7.5" />
+    <circle cx="398" cy="810" r="7.5" />
+    <circle cx="502" cy="810" r="7.5" />
+    <circle cx="398" cy="876" r="7.5" />
+    <circle cx="502" cy="876" r="7.5" />
+  </g>
+
+  <path
+    d="M310 856 L 380 846 M590 856 L 520 846"
+    fill="none"
+    stroke="#3a3a3a"
+    opacity="0.6"
+    stroke-linecap="round"
+    stroke-width="5"
+  />
+
+  <ellipse cx="450" cy="1092" rx="190" ry="8" fill="#000000" opacity="0.35" filter="url(#soft-small)" />
+</svg>

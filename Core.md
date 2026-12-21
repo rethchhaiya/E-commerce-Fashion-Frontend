@@ -39,8 +39,8 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 | Route | File | What it does |
 |---|---|---|
 | `/` | `src/pages/HomePage.tsx` | Landing page with hero and featured products from `GET /api/product` (cards link to `/product/:id`) |
-| `/login` | `src/pages/LoginPage.tsx` | Email + password form, calls backend login, then goes to `/` |
-| `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then goes to `/` |
+| `/login` | `src/pages/LoginPage.tsx` | Email + password form, calls backend login, then returns to the previous page (or `/`) |
+| `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then returns to the previous page (or `/`) |
 | `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
 
 ## How login works
@@ -65,6 +65,8 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - `src/lib/api-error.ts` — turns backend errors into readable text. It also handles `429 Too Many Requests` and reads the `Retry-After` header to tell the user how many seconds to wait.
 - `src/components/Navbar.tsx`, `Footer.tsx` — shared home layout pieces.
 - `src/features/catalog/api/products.ts` — API calls for products, product variants and reviews.
+- `src/features/cart/api/cart.ts` — cart API calls and `addVariantToBag`, which finds or creates the active cart, then adds or updates the cart item.
+- `src/features/cart/types/cart.ts` — TypeScript shapes matching the backend cart and cart item responses.
 - `src/features/catalog/types/catalog.ts` — TypeScript shapes matching the backend responses (`Product`, `ProductVariant`, `Review`, `Category`).
 - `src/features/catalog/constants.ts` — `PRODUCT_IMAGE_PLACEHOLDER` used when a product has no `imageUrl`.
 - `src/features/catalog/components/` — product page pieces: `Header.tsx`, `Footer.tsx`, `ProductImage.tsx`, `ProductInfo.tsx`, `SizeSelector.tsx`, `QuantityStepper.tsx`.
@@ -82,6 +84,16 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - Products with `imageUrl: null` fall back to the local placeholder image; the user said that is fine for now.
 - Reviews are empty in the current database, so the page shows "No reviews yet" until real reviews exist.
 
+## How adding to bag works
+
+- The "Order" button on the product page adds the selected variant and quantity to the signed-in customer's bag.
+- If the user is not signed in, the button sends them to `/login` with the product page saved as the return path. Login and register send them back there afterwards.
+- `addVariantToBag` calls `GET /api/cart` and picks the newest cart whose `convertedOrderId` is `null`; if there is none, it creates one with `POST /api/cart { customerId }`.
+- It then calls `GET /api/cart-items?cartId=` to find the variant. New variants are added with `POST /api/cart-items { cartId, variantId, quantity }`; an existing variant is updated with `PUT /api/cart-items/{id}` using the summed quantity, because the backend does not allow the same variant twice in one cart (it returns `409`).
+- The backend does not check or reserve stock for cart items. Stock is checked when the cart is converted to an order, so the product page still limits the quantity to the selected variant's stock.
+- On success the page shows "Added to bag."; changing the variant or quantity clears the message.
+- If the backend answers `401` (for example an expired token), the app signs the user out and sends them to `/login`.
+
 ## Styling rules
 
 - Use Tailwind classes only. Do not add new `.css` files for components.
@@ -92,7 +104,8 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 ## Backend things worth knowing
 
 - Only `/api/auth/login` and `/api/auth/register` work without a token. Most other endpoints need `Authorization: Bearer <token>`.
-- The backend has rate limits: login 5 requests per minute, register 3 per minute. A blocked request returns `429` with a `Retry-After` header.
+- The backend has rate limits: login 5 requests per minute, register 3 per minute, and 60 requests per minute for everything else per user or anonymous IP. A blocked request returns `429` with a `Retry-After` header.
+- Catalog GETs (`/api/product`, `/api/product-variants`, `/api/category`, `/api/reviews`) are public. Cart and cart-item endpoints need a token and use the signed-in customer's own carts.
 - Backend errors look like `{ "status": 404, "error": "Not found", "message": "..." }`. Always show the `message` to the user.
 - The backend allows CORS from `http://localhost:5173` and `http://localhost:3000`.
 
@@ -118,13 +131,16 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Docker build for the frontend
 - [x] Product detail page (`/product/:productId`) with header/footer, size selector, quantity stepper and mobile menu
 - [x] Home and product detail pages load real products, variants and reviews from the backend API
+- [x] Inactive or missing products show an unavailable message instead of product details; catalog queries stay fresh for 60 seconds
+- [x] "Order" button on the product page adds the selected variant and quantity to the bag via the cart API (login required, returns to the product page after signing in)
 
 ## What to build next
 
-- [ ] Wire the "Order" button on the product page and home cards to the cart API (`POST /api/cart-items`)
+- [ ] Wire the "+" button on home product cards to the cart API
+- [ ] Load the real bag item count into the header badge
 - [ ] Add discount/compare-at price support to the backend and show the red discount badge again
 - [ ] Product catalog page with search and category filtering
-- [ ] Shopping bag / cart page (`POST /api/cart-items`) — needs login
+- [ ] Shopping bag / cart page (list items, change quantity, remove item) — needs login
 - [ ] Checkout page: choose address, create order (`POST /api/order`)
 - [ ] Address book page (list, add, edit, default address)
 - [ ] Order history page (`GET /api/order`)

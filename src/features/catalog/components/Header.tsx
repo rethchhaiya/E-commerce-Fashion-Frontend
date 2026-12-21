@@ -31,7 +31,7 @@ export default function Header() {
     }`
 
   return (
-    <header className="relative border-b border-[#e3e2de] bg-linear-to-b from-[#f3f3f1] via-[#fafaf9] to-white">
+    <header className="sticky top-0 z-40 border-b border-[#e3e2de] bg-linear-to-b from-[#f3f3f1] via-[#fafaf9] to-white">
       <div className="grid h-23 grid-cols-[1fr_auto_1fr] items-center max-[720px]:h-18 max-[720px]:grid-cols-[1fr_auto]">
         <Link
           className={`justify-self-start font-serif text-[26px] leading-none tracking-[-0.5px] text-[#111] max-[720px]:text-[23px] ${focusRing}`}

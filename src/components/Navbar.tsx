@@ -9,7 +9,7 @@ export default function Navbar() {
   const onHome = pathname === '/'
 
   return (
-    <header className="grid h-18.5 grid-cols-3 items-center border-b border-[#e9e7e3] max-[720px]:h-16 max-[720px]:grid-cols-[1fr_auto]">
+    <header className="sticky top-0 z-40 grid h-18.5 grid-cols-3 items-center border-b border-[#e9e7e3] bg-white max-[720px]:h-16 max-[720px]:grid-cols-[1fr_auto]">
       <Link className="font-serif text-[22px] tracking-[-0.5px]" to="/">Fashion</Link>
       <nav
         aria-label="Main navigation"

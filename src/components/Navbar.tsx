@@ -1,9 +1,11 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/auth-context'
+import { useCartDrawer } from '../features/cart/cart-drawer-context'
 
 export default function Navbar() {
   const { pathname } = useLocation()
   const { customer, logout } = useAuth()
+  const { bagCount, open: openCart } = useCartDrawer()
   const onHome = pathname === '/'
 
   return (
@@ -50,8 +52,18 @@ export default function Navbar() {
         <button aria-label="Search" className="grid cursor-pointer place-items-center border-0 bg-transparent p-1">
           <svg className="h-4.25 w-4.25 fill-none stroke-current stroke-[1.5]" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="5.8"/><path d="m15.2 15.2 4 4"/></svg>
         </button>
-        <button aria-label="Shopping bag" className="grid cursor-pointer place-items-center border-0 bg-transparent p-1">
+        <button
+          aria-label={`Shopping bag, ${bagCount} ${bagCount === 1 ? 'item' : 'items'}`}
+          className="relative grid cursor-pointer place-items-center border-0 bg-transparent p-1"
+          type="button"
+          onClick={openCart}
+        >
           <svg className="h-4.25 w-4.25 fill-none stroke-current stroke-[1.5]" viewBox="0 0 24 24"><path d="M5.5 8h13l1 12h-15l1-12Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
+          {bagCount > 0 && (
+            <span className="absolute -top-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-[#111] text-[9px] leading-none text-white">
+              {bagCount}
+            </span>
+          )}
         </button>
       </div>
     </header>

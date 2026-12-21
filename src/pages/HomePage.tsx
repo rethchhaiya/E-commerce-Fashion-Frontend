@@ -137,8 +137,8 @@ function HomePage() {
           </div>
         )}
       </section>
-      <Footer />
       </main>
+      <Footer />
     </>
   )
 }

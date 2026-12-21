@@ -45,8 +45,9 @@ function HomePage() {
   })
 
   return (
-    <main className="mx-auto w-[min(100%-72px,1320px)] max-[720px]:w-[min(100%-36px,560px)]">
+    <>
       <Navbar />
+      <main className="mx-auto w-[min(100%-72px,1320px)] max-[720px]:w-[min(100%-36px,560px)]">
 
       <section
         className="grid grid-cols-[.85fr_1.15fr] items-center gap-[7%] pt-15.5 pb-23 max-[720px]:grid-cols-1 max-[720px]:gap-7 max-[720px]:pt-12.5 max-[720px]:pb-16"
@@ -137,7 +138,8 @@ function HomePage() {
         )}
       </section>
       <Footer />
-    </main>
+      </main>
+    </>
   )
 }
 

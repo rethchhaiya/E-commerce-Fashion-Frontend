@@ -75,7 +75,8 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 ## How product data works now
 
 - Home page calls `GET /api/product?active=true` and `GET /api/product-variants`, then shows each product card with its lowest active variant price. Products with no variants show "No price yet".
-- Product page calls `GET /api/product/{id}`, `GET /api/product-variants` (filtered in the browser by `productId` and `isActive`) and `GET /api/reviews?productId={id}`.
+- Product page calls `GET /api/product/{id}` first; if the product is inactive or missing, it shows "This product is no longer available." or the backend "not found" message and skips the variant and review calls. For active products it then calls `GET /api/product-variants` (filtered in the browser by `productId` and `isActive`) and `GET /api/reviews?productId={id}`.
+- Catalog queries (`HomePage` and `ProductDetailPage`) keep their data fresh for 60 seconds (`CATALOG_STALE_TIME_MS`) so page navigation does not burn the backend's 60 requests/minute rate limit.
 - The product page selects the first in-stock variant by default. Selecting another variant updates the price; out-of-stock variants are disabled.
 - Backend products have no discount or compare-at price, so the red discount badge and struck-through price are not shown. The components still accept a `discountLabel` for later.
 - Products with `imageUrl: null` fall back to the local placeholder image; the user said that is fine for now.

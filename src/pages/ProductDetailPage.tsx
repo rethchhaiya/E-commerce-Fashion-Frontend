@@ -10,7 +10,10 @@ import {
   fetchProductReviews,
   fetchProductVariants,
 } from '../features/catalog/api/products'
-import { PRODUCT_IMAGE_PLACEHOLDER } from '../features/catalog/constants'
+import {
+  CATALOG_STALE_TIME_MS,
+  PRODUCT_IMAGE_PLACEHOLDER,
+} from '../features/catalog/constants'
 import { getApiErrorMessage } from '../lib/api-error'
 
 const sectionClass =
@@ -50,9 +53,15 @@ export default function ProductDetailPage() {
     queryKey: ['product-detail', id],
     enabled: validId,
     retry: false,
+    staleTime: CATALOG_STALE_TIME_MS,
     queryFn: async () => {
-      const [product, allVariants, reviews] = await Promise.all([
-        fetchProduct(id),
+      const product = await fetchProduct(id)
+
+      if (!product.isActive) {
+        return { product, variants: [], reviews: [], isUnavailable: true }
+      }
+
+      const [allVariants, reviews] = await Promise.all([
         fetchProductVariants(),
         fetchProductReviews(id),
       ])
@@ -61,6 +70,7 @@ export default function ProductDetailPage() {
         product,
         variants: allVariants.filter((variant) => variant.productId === id && variant.isActive),
         reviews,
+        isUnavailable: false,
       }
     },
   })
@@ -104,7 +114,13 @@ export default function ProductDetailPage() {
             </div>
           )}
 
-          {detailQuery.data && !isError && (
+          {detailQuery.data?.isUnavailable && (
+            <div className="border border-[#e3e2de] px-6 py-14 text-center">
+              <p className="text-[13px] text-[#67645f]">This product is no longer available.</p>
+            </div>
+          )}
+
+          {detailQuery.data && !detailQuery.data.isUnavailable && !isError && (
             <section className={sectionClass}>
               <ProductImage
                 alt={detailQuery.data.product.name}

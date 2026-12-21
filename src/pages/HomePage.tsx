@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import { fetchActiveProducts, fetchProductVariants } from '../features/catalog/api/products'
-import { PRODUCT_IMAGE_PLACEHOLDER } from '../features/catalog/constants'
+import { CATALOG_STALE_TIME_MS, PRODUCT_IMAGE_PLACEHOLDER } from '../features/catalog/constants'
 import type { ProductVariant } from '../features/catalog/types/catalog'
 import { getApiErrorMessage } from '../lib/api-error'
 import { formatPrice } from '../lib/format-price'
@@ -28,6 +28,7 @@ function HomePage() {
     refetch,
   } = useQuery({
     queryKey: ['products', 'active'],
+    staleTime: CATALOG_STALE_TIME_MS,
     queryFn: async () => {
       const [productList, variants] = await Promise.all([
         fetchActiveProducts(),

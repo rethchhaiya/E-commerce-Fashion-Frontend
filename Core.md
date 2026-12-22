@@ -43,6 +43,7 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then returns to the previous page (or `/`) |
 | `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
 | `/cart` | `src/features/cart/CartDrawer.tsx` | Slide-in bag drawer (also opened from the bag icons): Bag and Wishlist tabs, size/quantity editing, sold-out handling and totals |
+| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; the other admin routes are placeholders |
 
 ## How login works
 
@@ -72,6 +73,13 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - `src/features/cart/wishlist.ts` + `components/BagItemRow.tsx`, `components/WishlistRow.tsx` — localStorage wishlist helpers and the drawer item rows.
 - `src/components/ScrollToTop.tsx` + `src/lib/scroll-to-top.ts` — resets scroll after navigation (skips the drawer and back/forward).
 - `src/features/cart/types/cart.ts` — TypeScript shapes matching the backend cart and cart item responses.
+- `src/features/admin/admin-nav.ts` — admin menu items (label, route, lucide icon).
+- `src/features/admin/components/AdminSidebar.tsx` — fixed admin sidebar (becomes a slide-out drawer under `md`).
+- `src/features/admin/components/AdminGuard.tsx` — blocks `/admin` for signed-out users (→ `/login`) and non-ADMIN users (→ `/`).
+- `src/features/admin/layouts/AdminLayout.tsx` — admin shell: sidebar, mobile menu button and `<Outlet />`.
+- `src/features/admin/api/overview.ts` + `hooks/useAdminOverview.ts` + `types/admin.ts` — dashboard data: fetch orders/products/customers/variants and aggregate metrics, recent orders and inventory.
+- `src/pages/admin/OverviewPage.tsx` — Overview dashboard UI (stat cards, recent orders table, inventory).
+- `src/pages/admin/AdminSectionPage.tsx` — placeholder for admin sections that are not built yet.
 - `src/features/catalog/types/catalog.ts` — TypeScript shapes matching the backend responses (`Product`, `ProductVariant`, `Review`, `Category`).
 - `src/features/catalog/constants.ts` — `PRODUCT_IMAGE_PLACEHOLDER` used when a product has no `imageUrl`.
 - `src/features/catalog/components/` — product page pieces: `Header.tsx`, `Footer.tsx`, `ProductImage.tsx`, `ProductInfo.tsx`, `SizeSelector.tsx`, `QuantityStepper.tsx`.
@@ -108,6 +116,15 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - An item is sold out when its variant or product is missing/inactive or its stock is 0. It is faded and labelled, its dropdowns are disabled, and it is left out of the amount to pay. Checkout is disabled when no available items remain.
 - Wishlist is client-side only (`localStorage['fashion-shop-wishlist']`) because the backend has no wishlist endpoint. "Move to wishlist" removes the bag item and saves it; the Wishlist tab can move it back to the bag.
 - The backend has no discount or delivery fields for the cart, so an item shows only its final price (the struck price/discount appears if an original price exists) and delivery is shown as Free. The Checkout button is a placeholder until the checkout page exists.
+
+## How the admin dashboard works
+
+- `/admin` renders the admin layout and redirects to `/admin/overview`. The other sections (`products`, `inventory`, `orders`, `order-items`, `payments`, `customers`) are placeholders for now.
+- `AdminGuard` protects every admin route: signed-out users go to `/login` (and return afterwards), while signed-in non-ADMIN users are sent to `/`.
+- The sidebar is fixed at 200px on desktop and becomes a slide-out drawer (menu button, overlay, Esc) on small screens. "← Storefront" returns to the shop.
+- After login, ADMIN users land on `/admin` and customers on `/`.
+- `OverviewPage` loads real data through `useAdminOverview` (`GET /api/order`, `/api/product`, `/api/customer`, `/api/product-variants`). Revenue sums paid/shipped/delivered orders; month-over-month notes compare with the previous month. Recent Orders shows the 5 newest orders, and Inventory sums variant stock per product (lowest stock first). It has loading skeletons, an error + retry state and empty states.
+- The backend has no product discount/compare-at field, so inventory cards show stock only (no discount badge).
 
 ## Styling rules
 
@@ -152,6 +169,9 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Real bag count in the header badges; the bag updates immediately after adding from the product page
 - [x] Product header and home navbar show the signed-in user consistently
 - [x] Sticky navigation and scroll-to-top on page changes
+- [x] Admin dashboard shell: role-protected `/admin` routes and a sidebar with a mobile drawer
+- [x] Overview page fed by the real backend (metrics, recent orders, inventory)
+- [x] Role-based redirect after login (ADMIN → dashboard, customer → home)
 
 ## What to build next
 
@@ -164,7 +184,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [ ] Profile page (`GET /api/customer/me`, `PUT /api/customer/me`)
 - [ ] Protect pages that need login and redirect to `/login`
 - [ ] Handle expired tokens: on `401`, sign out and send user to `/login`
-- [ ] Admin pages for products, variants, categories, inventory, orders, shipments
+- [ ] Admin pages beyond Overview: products, variants, categories, inventory, orders, order items, payments, customers, shipments
 - [ ] PayWay payment flow in the checkout
 - [ ] Search and category filtering on the home/catalog page
 

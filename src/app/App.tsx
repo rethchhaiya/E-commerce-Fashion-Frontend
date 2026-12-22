@@ -6,6 +6,7 @@ import AdminLayout from '../features/admin/layouts/AdminLayout'
 import CartDrawer from '../features/cart/CartDrawer'
 import { CartDrawerProvider } from '../features/cart/CartDrawerProvider'
 import AdminSectionPage from '../pages/admin/AdminSectionPage'
+import OverviewPage from '../pages/admin/OverviewPage'
 import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
 import ProductDetailPage from '../pages/ProductDetailPage'
@@ -34,10 +35,7 @@ function AppRoutes() {
         <Route element={<AdminGuard />}>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Navigate replace to="overview" />} />
-            <Route
-              path="overview"
-              element={<AdminSectionPage description="Store performance and key metrics at a glance." title="Overview" />}
-            />
+            <Route path="overview" element={<OverviewPage />} />
             <Route
               path="products"
               element={<AdminSectionPage description="Manage the product catalog, images and details." title="Products" />}

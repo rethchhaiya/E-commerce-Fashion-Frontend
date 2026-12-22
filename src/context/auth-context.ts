@@ -4,7 +4,7 @@ import type { Customer, RegisterRequest } from '../types/auth'
 export interface AuthContextValue {
   customer: Customer | null
   isAuthenticated: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<Customer>
   register: (payload: RegisterRequest) => Promise<void>
   logout: () => void
 }

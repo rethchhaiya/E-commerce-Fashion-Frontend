@@ -43,7 +43,7 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then returns to the previous page (or `/`) |
 | `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
 | `/cart` | `src/features/cart/CartDrawer.tsx` | Slide-in bag drawer (also opened from the bag icons): Bag and Wishlist tabs, size/quantity editing, sold-out handling and totals |
-| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows the live catalog with create/edit/delete; the other admin routes are placeholders |
+| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows catalog CRUD; `/admin/variants` lists product variants with cost; the other admin routes are placeholders |
 
 ## How login works
 
@@ -86,6 +86,9 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - `src/features/admin/components/ProductFormModal.tsx` — add/edit product dialog (name, category, description, image URL, discount %, active).
 - `src/features/admin/components/DeleteProductDialog.tsx` — delete confirmation dialog.
 - `src/pages/admin/ProductsPage.tsx` — admin Products page: stat cards, All/In Stock/Low Stock filters, search, product table and CRUD dialogs.
+- `src/features/admin/constants.ts` — shared admin constants (`LOW_STOCK_THRESHOLD = 5`).
+- `src/features/admin/api/variants.ts` + `hooks/useAdminVariants.ts` — loads variants with cost from the admin-only `GET /api/product-variants/admin` and derives Total/Active/Low Stock counts.
+- `src/pages/admin/VariantsPage.tsx` — admin Product Variants page: stat cards, All/Active/Inactive/Low Stock filters, SKU/variant-name search and table (Add/Edit are placeholders for now).
 - `src/pages/admin/AdminSectionPage.tsx` — placeholder for admin sections that are not built yet.
 - `src/features/catalog/types/catalog.ts` — TypeScript shapes matching the backend responses (`Product`, `ProductVariant`, `Review`, `Category`).
 - `src/features/catalog/constants.ts` — `PRODUCT_IMAGE_PLACEHOLDER` used when a product has no `imageUrl`.
@@ -126,7 +129,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 
 ## How the admin dashboard works
 
-- `/admin` renders the admin layout and redirects to `/admin/overview`. `/admin/products` is built; `inventory`, `orders`, `order-items`, `payments` and `customers` are still placeholders.
+- `/admin` renders the admin layout and redirects to `/admin/overview`. `/admin/products` and `/admin/variants` are built; `inventory`, `orders`, `order-items`, `payments` and `customers` are still placeholders.
 - `AdminGuard` protects every admin route: signed-out users go to `/login` (and return afterwards), while signed-in non-ADMIN users are sent to `/`.
 - The sidebar is fixed at 200px on desktop and becomes a slide-out drawer (menu button, overlay, Esc) on small screens. "← Storefront" returns to the shop.
 - After login, ADMIN users land on `/admin` and customers on `/`.
@@ -134,6 +137,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - `ProductsPage` loads products, categories and variants through `useAdminProducts`. It shows Total Products, Discounted and Low Stock stats (low stock = 5 or fewer active-variant units), filter tabs (All / In Stock / Low Stock), search, and a table with product image, category, lowest active-variant price, discount badge, stock, status and actions.
 - The Add Product button opens a validated form modal (`react-hook-form` + `zod`) for name, category, description, image URL, discount percentage and active flag. The pencil opens the same modal prefilled; the trash icon opens a delete confirmation. Saves/deletes call the existing admin product endpoints and invalidate admin, overview and catalog queries. Errors are shown in the dialog.
 - Overview inventory cards show stock only (no discount badge).
+- `VariantsPage` loads variants through `useAdminVariants` from `GET /api/product-variants/admin` (ADMIN token, includes cost). It shows Total Variants, Active and Low Stock stats; filter tabs All / Active / Inactive / Low Stock; search by SKU or variant name; and a table with SKU, variant name, price and cost (`$0.00`), stock (red at 5 or fewer), status badge, created date (`22 Dec 2026`) and a pencil action placeholder. The Add Variant button and pencil are not wired yet.
 
 ## Styling rules
 
@@ -144,7 +148,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 
 ## Backend things worth knowing
 
-- `/api/auth/login`, `/api/auth/register` and catalog GETs (`/api/product`, `/api/product-variants`, `/api/category`, `/api/reviews`) are public. Most other endpoints need `Authorization: Bearer <token>`; product create/update/delete and image upload require an `ADMIN` token.
+- `/api/auth/login`, `/api/auth/register` and catalog GETs (`/api/product`, `/api/product-variants`, `/api/category`, `/api/reviews`) are public. Most other endpoints need `Authorization: Bearer <token>`; product create/update/delete, image upload and `GET /api/product-variants/admin` require an `ADMIN` token. The admin variants endpoint is the only GET that includes `cost`.
 - The backend has rate limits: login 5 requests per minute, register 3 per minute, and 60 requests per minute for everything else per user or anonymous IP. A blocked request returns `429` with a `Retry-After` header.
 - Catalog GETs (`/api/product`, `/api/product-variants`, `/api/category`, `/api/reviews`) are public. Cart and cart-item endpoints need a token and use the signed-in customer's own carts.
 - Backend errors look like `{ "status": 404, "error": "Not found", "message": "..." }`. Always show the `message` to the user.
@@ -183,6 +187,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Role-based redirect after login (ADMIN → dashboard, customer → home)
 - [x] Global `401` handling: stale sessions are cleared, public requests retry without the token, and protected pages fall back to `/login`
 - [x] Admin Products page with live stats, filters, search and product CRUD (create/edit/delete basic product fields + discount)
+- [x] Admin Product Variants page with live stats, filters, search, cost/price formatting and status badges (read-only for now)
 
 ## What to build next
 
@@ -194,7 +199,8 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [ ] Order history page (`GET /api/order`)
 - [ ] Profile page (`GET /api/customer/me`, `PUT /api/customer/me`)
 - [ ] Protect pages that need login and redirect to `/login`
-- [ ] Admin pages beyond Overview and Products: variants, categories, inventory, orders, order items, payments, customers, shipments
+- [ ] Variant CRUD (Add Variant button, edit modal, delete) on the admin Variants page
+- [ ] Admin pages beyond Overview, Products and Variants: categories, inventory, orders, order items, payments, customers, shipments
 - [ ] Admin product image upload through Cloudinary (`POST /api/product/{id}/image`)
 - [ ] PayWay payment flow in the checkout
 - [ ] Search and category filtering on the home/catalog page

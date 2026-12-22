@@ -1,7 +1,6 @@
 import { http } from '../../../api/http'
 import type { Category, Product, ProductVariant } from '../../catalog/types/catalog'
-
-export const LOW_STOCK_THRESHOLD = 5
+import { LOW_STOCK_THRESHOLD } from '../constants'
 
 export type AdminProductStatus = 'active' | 'low-stock' | 'inactive'
 

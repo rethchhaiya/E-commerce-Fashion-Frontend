@@ -4,7 +4,6 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import {
   createProduct,
   deleteProduct,
-  LOW_STOCK_THRESHOLD,
   updateProduct,
   type AdminProductRow,
   type AdminProductStatus,
@@ -12,6 +11,7 @@ import {
 } from '../../features/admin/api/products'
 import DeleteProductDialog from '../../features/admin/components/DeleteProductDialog'
 import ProductFormModal from '../../features/admin/components/ProductFormModal'
+import { LOW_STOCK_THRESHOLD } from '../../features/admin/constants'
 import { useAdminProducts } from '../../features/admin/hooks/useAdminProducts'
 import { PRODUCT_IMAGE_PLACEHOLDER } from '../../features/catalog/constants'
 import { getApiErrorMessage } from '../../lib/api-error'
@@ -334,7 +334,7 @@ export default function ProductsPage() {
             </div>
 
             <div className="mt-5 overflow-x-auto border border-[#e5e5e5] bg-white">
-              <table className="w-full min-w-[860px] border-collapse text-left">
+              <table className="w-full min-w-215 border-collapse text-left">
                 <thead>
                   <tr className="bg-[#f7f5f3] text-[10px] font-medium tracking-[1.4px] text-[#555] uppercase">
                     <th className={headerCell}>Product</th>

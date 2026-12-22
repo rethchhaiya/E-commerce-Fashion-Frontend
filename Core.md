@@ -93,7 +93,7 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - Product page calls `GET /api/product/{id}` first; if the product is inactive or missing, it shows "This product is no longer available." or the backend "not found" message and skips the variant and review calls. For active products it then calls `GET /api/product-variants` (filtered in the browser by `productId` and `isActive`) and `GET /api/reviews?productId={id}`.
 - Catalog queries (`HomePage` and `ProductDetailPage`) keep their data fresh for 60 seconds (`CATALOG_STALE_TIME_MS`) so page navigation does not burn the backend's 60 requests/minute rate limit.
 - The product page selects the first in-stock variant by default. Selecting another variant updates the price; out-of-stock variants are disabled.
-- Backend products have no discount or compare-at price, so the red discount badge and struck-through price are not shown. The components still accept a `discountLabel` for later.
+- Backend products now expose `discountPercentage` (0–100), but the frontend does not use it yet, so the red discount badge and struck-through price are still not shown. The components still accept a `discountLabel` for later.
 - Products with `imageUrl: null` fall back to the local placeholder image; the user said that is fine for now.
 - Reviews are empty in the current database, so the page shows "No reviews yet" until real reviews exist.
 
@@ -124,7 +124,7 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - The sidebar is fixed at 200px on desktop and becomes a slide-out drawer (menu button, overlay, Esc) on small screens. "← Storefront" returns to the shop.
 - After login, ADMIN users land on `/admin` and customers on `/`.
 - `OverviewPage` loads real data through `useAdminOverview` (`GET /api/order`, `/api/product`, `/api/customer`, `/api/product-variants`). Revenue sums paid/shipped/delivered orders; month-over-month notes compare with the previous month. Recent Orders shows the 5 newest orders, and Inventory sums variant stock per product (lowest stock first). It has loading skeletons, an error + retry state and empty states.
-- The backend has no product discount/compare-at field, so inventory cards show stock only (no discount badge).
+- Products expose `discountPercentage` (0–100) from the backend, but inventory cards show stock only until the frontend renders the discount badge.
 
 ## Styling rules
 
@@ -138,6 +138,7 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - Only `/api/auth/login` and `/api/auth/register` work without a token. Most other endpoints need `Authorization: Bearer <token>`.
 - The backend has rate limits: login 5 requests per minute, register 3 per minute, and 60 requests per minute for everything else per user or anonymous IP. A blocked request returns `429` with a `Retry-After` header.
 - Catalog GETs (`/api/product`, `/api/product-variants`, `/api/category`, `/api/reviews`) are public. Cart and cart-item endpoints need a token and use the signed-in customer's own carts.
+- Product responses include `discountPercentage` (0–100, default `0`) and can be sent on create/update. Orders also have their own monetary `discount`.
 - Backend errors look like `{ "status": 404, "error": "Not found", "message": "..." }`. Always show the `message` to the user.
 - The backend allows CORS from `http://localhost:5173` and `http://localhost:3000`.
 
@@ -176,7 +177,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 ## What to build next
 
 - [ ] Wire the "+" button on home product cards to the cart API
-- [ ] Add discount/compare-at price support to the backend and show the red discount badge again
+- [ ] Show the product `discountPercentage` on product and inventory cards (backend support exists)
 - [ ] Product catalog page with search and category filtering
 - [ ] Checkout page: choose address, create order (`POST /api/order`) and wire the drawer's Checkout button
 - [ ] Address book page (list, add, edit, default address)

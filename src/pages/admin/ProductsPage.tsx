@@ -1,10 +1,17 @@
 import { useMemo, useState } from 'react'
-import { Pencil, Plus, Search } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import {
+  createProduct,
+  deleteProduct,
   LOW_STOCK_THRESHOLD,
+  updateProduct,
   type AdminProductRow,
   type AdminProductStatus,
+  type ProductInput,
 } from '../../features/admin/api/products'
+import DeleteProductDialog from '../../features/admin/components/DeleteProductDialog'
+import ProductFormModal from '../../features/admin/components/ProductFormModal'
 import { useAdminProducts } from '../../features/admin/hooks/useAdminProducts'
 import { PRODUCT_IMAGE_PLACEHOLDER } from '../../features/catalog/constants'
 import { getApiErrorMessage } from '../../lib/api-error'
@@ -44,7 +51,13 @@ function formatDiscount(value: number) {
   return `-${Number(value.toFixed(2))}%`
 }
 
-function ProductRow({ row }: { row: AdminProductRow }) {
+interface ProductRowProps {
+  row: AdminProductRow
+  onEdit: (product: AdminProductRow) => void
+  onDelete: (product: AdminProductRow) => void
+}
+
+function ProductRow({ row, onEdit, onDelete }: ProductRowProps) {
   const status = statusStyles[row.status]
 
   return (
@@ -85,13 +98,24 @@ function ProductRow({ row }: { row: AdminProductRow }) {
         </span>
       </td>
       <td className={tableCell}>
-        <button
-          aria-label={`Edit ${row.name}`}
-          className="inline-flex size-8 cursor-pointer items-center justify-center border border-transparent text-[#555] transition-colors hover:border-[#e5e5e5] hover:text-[#111]"
-          type="button"
-        >
-          <Pencil aria-hidden="true" size={15} strokeWidth={1.7} />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            aria-label={`Edit ${row.name}`}
+            className="inline-flex size-8 cursor-pointer items-center justify-center border border-transparent text-[#555] transition-colors hover:border-[#e5e5e5] hover:text-[#111]"
+            type="button"
+            onClick={() => onEdit(row)}
+          >
+            <Pencil aria-hidden="true" size={15} strokeWidth={1.7} />
+          </button>
+          <button
+            aria-label={`Delete ${row.name}`}
+            className="inline-flex size-8 cursor-pointer items-center justify-center border border-transparent text-[#555] transition-colors hover:border-[#f0caca] hover:text-[#bc1c1c]"
+            type="button"
+            onClick={() => onDelete(row)}
+          >
+            <Trash2 aria-hidden="true" size={15} strokeWidth={1.7} />
+          </button>
+        </div>
       </td>
     </tr>
   )
@@ -136,8 +160,83 @@ function ProductsError({ message, onRetry }: { message: string; onRetry: () => v
 
 export default function ProductsPage() {
   const { data, error, isError, isPending, refetch } = useAdminProducts()
+  const queryClient = useQueryClient()
   const [activeFilter, setActiveFilter] = useState<ProductFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [formTarget, setFormTarget] = useState<AdminProductRow | 'new' | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<AdminProductRow | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const invalidateProductQueries = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin-products'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin-overview'] })
+    void queryClient.invalidateQueries({ queryKey: ['products'] })
+    void queryClient.invalidateQueries({ queryKey: ['product-detail'] })
+    void queryClient.invalidateQueries({ queryKey: ['product-variants'] })
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: ({ id, input }: { id: number | null; input: ProductInput }) =>
+      id === null ? createProduct(input) : updateProduct(id, input),
+    onMutate: () => setFormError(null),
+    onSuccess: () => {
+      invalidateProductQueries()
+      setFormTarget(null)
+    },
+    onError: (mutationError) => {
+      setFormError(
+        getApiErrorMessage(mutationError, 'Unable to save the product. Please try again.'),
+      )
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteProduct,
+    onMutate: () => setDeleteError(null),
+    onSuccess: () => {
+      invalidateProductQueries()
+      setDeleteTarget(null)
+    },
+    onError: (mutationError) => {
+      setDeleteError(
+        getApiErrorMessage(mutationError, 'Unable to delete the product. Please try again.'),
+      )
+    },
+  })
+
+  const openCreate = () => {
+    setFormError(null)
+    setFormTarget('new')
+  }
+
+  const openEdit = (product: AdminProductRow) => {
+    setFormError(null)
+    setFormTarget(product)
+  }
+
+  const closeForm = () => {
+    setFormTarget(null)
+    setFormError(null)
+  }
+
+  const submitForm = (input: ProductInput) => {
+    if (!formTarget) return
+    saveMutation.mutate({
+      id: formTarget === 'new' ? null : formTarget.id,
+      input,
+    })
+  }
+
+  const openDelete = (product: AdminProductRow) => {
+    setDeleteError(null)
+    setDeleteTarget(product)
+  }
+
+  const closeDelete = () => {
+    setDeleteTarget(null)
+    setDeleteError(null)
+  }
 
   const visibleProducts = useMemo(() => {
     if (!data) return []
@@ -163,8 +262,10 @@ export default function ProductsPage() {
           Products
         </h1>
         <button
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 border border-[#111] bg-[#111] px-5 text-[11px] font-medium tracking-[0.8px] text-white uppercase transition-colors hover:bg-white hover:text-[#111]"
+          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 border border-[#111] bg-[#111] px-5 text-[11px] font-medium tracking-[0.8px] text-white uppercase transition-colors hover:bg-white hover:text-[#111] disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!data}
           type="button"
+          onClick={openCreate}
         >
           <Plus aria-hidden="true" size={15} strokeWidth={2} />
           Add Product
@@ -233,7 +334,7 @@ export default function ProductsPage() {
             </div>
 
             <div className="mt-5 overflow-x-auto border border-[#e5e5e5] bg-white">
-              <table className="w-full min-w-[820px] border-collapse text-left">
+              <table className="w-full min-w-[860px] border-collapse text-left">
                 <thead>
                   <tr className="bg-[#f7f5f3] text-[10px] font-medium tracking-[1.4px] text-[#555] uppercase">
                     <th className={headerCell}>Product</th>
@@ -242,7 +343,7 @@ export default function ProductsPage() {
                     <th className={headerCell}>Discount</th>
                     <th className={headerCell}>Stock</th>
                     <th className={headerCell}>Status</th>
-                    <th className={`${headerCell} w-16`}>Action</th>
+                    <th className={`${headerCell} w-24`}>Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5e5e5]">
@@ -255,7 +356,14 @@ export default function ProductsPage() {
                       </td>
                     </tr>
                   ) : (
-                    visibleProducts.map((row) => <ProductRow key={row.id} row={row} />)
+                    visibleProducts.map((row) => (
+                      <ProductRow
+                        key={row.id}
+                        row={row}
+                        onDelete={openDelete}
+                        onEdit={openEdit}
+                      />
+                    ))
                   )}
                 </tbody>
               </table>
@@ -268,6 +376,28 @@ export default function ProductsPage() {
           </section>
         </>
       ) : null}
+
+      {formTarget && (
+        <ProductFormModal
+          key={formTarget === 'new' ? 'new' : formTarget.id}
+          categories={data?.categories ?? []}
+          errorMessage={formError}
+          isPending={saveMutation.isPending}
+          product={formTarget === 'new' ? null : formTarget}
+          onClose={closeForm}
+          onSubmit={submitForm}
+        />
+      )}
+
+      {deleteTarget && (
+        <DeleteProductDialog
+          errorMessage={deleteError}
+          isPending={deleteMutation.isPending}
+          product={deleteTarget}
+          onCancel={closeDelete}
+          onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+        />
+      )}
     </div>
   )
 }

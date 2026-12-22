@@ -43,7 +43,7 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then returns to the previous page (or `/`) |
 | `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
 | `/cart` | `src/features/cart/CartDrawer.tsx` | Slide-in bag drawer (also opened from the bag icons): Bag and Wishlist tabs, size/quantity editing, sold-out handling and totals |
-| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; the other admin routes are placeholders |
+| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows the live catalog with create/edit/delete; the other admin routes are placeholders |
 
 ## How login works
 
@@ -58,11 +58,14 @@ Register works the same way, except `POST /api/auth/register` returns both the c
 
 Signing out only deletes the two values from `localStorage`. The backend token still exists until it expires (JWT tokens last 60 minutes).
 
+If a request returns `401` while a token was sent, `http.ts` clears the stored session, notifies `AuthProvider` (which signs the user out in React state), and retries the request once without `Authorization`. Public endpoints therefore keep working with a stale token, while protected pages fall back to `/login`. Login and register requests never send the saved token and their `401` responses are normal credential errors.
+
 ## Important files
 
-- `src/api/http.ts` — shared axios client. It adds the saved token to every request as `Authorization: Bearer ...`.
+- `src/api/http.ts` — shared axios client. It adds the saved token as `Authorization: Bearer ...` (except `/auth/login` and `/auth/register`); on a `401` with a token it clears the session, emits an unauthorized event and retries once without the token.
+- `src/lib/session.ts` — localStorage keys, `clearStoredSession()` and the unauthorized event name.
 - `src/api/auth.ts` — login and register API calls.
-- `src/context/AuthProvider.tsx` — holds the logged-in user and login/register/logout functions.
+- `src/context/AuthProvider.tsx` — holds the logged-in user and login/register/logout functions; listens for unauthorized events.
 - `src/context/auth-context.ts` — the React context and `useAuth()` hook.
 - `src/lib/api-error.ts` — turns backend errors into readable text. It also handles `429 Too Many Requests` and reads the `Retry-After` header to tell the user how many seconds to wait.
 - `src/components/Navbar.tsx`, `Footer.tsx` — shared home layout pieces.
@@ -79,6 +82,10 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - `src/features/admin/layouts/AdminLayout.tsx` — admin shell: sidebar, mobile menu button and `<Outlet />`.
 - `src/features/admin/api/overview.ts` + `hooks/useAdminOverview.ts` + `types/admin.ts` — dashboard data: fetch orders/products/customers/variants and aggregate metrics, recent orders and inventory.
 - `src/pages/admin/OverviewPage.tsx` — Overview dashboard UI (stat cards, recent orders table, inventory).
+- `src/features/admin/api/products.ts` + `hooks/useAdminProducts.ts` — admin products data: fetch products/categories/variants, derive price/stock/status/stats, and create/update/delete products (`POST/PUT/DELETE /api/product`).
+- `src/features/admin/components/ProductFormModal.tsx` — add/edit product dialog (name, category, description, image URL, discount %, active).
+- `src/features/admin/components/DeleteProductDialog.tsx` — delete confirmation dialog.
+- `src/pages/admin/ProductsPage.tsx` — admin Products page: stat cards, All/In Stock/Low Stock filters, search, product table and CRUD dialogs.
 - `src/pages/admin/AdminSectionPage.tsx` — placeholder for admin sections that are not built yet.
 - `src/features/catalog/types/catalog.ts` — TypeScript shapes matching the backend responses (`Product`, `ProductVariant`, `Review`, `Category`).
 - `src/features/catalog/constants.ts` — `PRODUCT_IMAGE_PLACEHOLDER` used when a product has no `imageUrl`.
@@ -93,7 +100,7 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 - Product page calls `GET /api/product/{id}` first; if the product is inactive or missing, it shows "This product is no longer available." or the backend "not found" message and skips the variant and review calls. For active products it then calls `GET /api/product-variants` (filtered in the browser by `productId` and `isActive`) and `GET /api/reviews?productId={id}`.
 - Catalog queries (`HomePage` and `ProductDetailPage`) keep their data fresh for 60 seconds (`CATALOG_STALE_TIME_MS`) so page navigation does not burn the backend's 60 requests/minute rate limit.
 - The product page selects the first in-stock variant by default. Selecting another variant updates the price; out-of-stock variants are disabled.
-- Backend products have no discount or compare-at price, so the red discount badge and struck-through price are not shown. The components still accept a `discountLabel` for later.
+- Backend products now return `discountPercentage` (0–100). The admin Products page shows it as a red discount badge and lets admins edit it; the storefront Home/product pages do not render discounts yet.
 - Products with `imageUrl: null` fall back to the local placeholder image; the user said that is fine for now.
 - Reviews are empty in the current database, so the page shows "No reviews yet" until real reviews exist.
 
@@ -119,12 +126,14 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 
 ## How the admin dashboard works
 
-- `/admin` renders the admin layout and redirects to `/admin/overview`. The other sections (`products`, `inventory`, `orders`, `order-items`, `payments`, `customers`) are placeholders for now.
+- `/admin` renders the admin layout and redirects to `/admin/overview`. `/admin/products` is built; `inventory`, `orders`, `order-items`, `payments` and `customers` are still placeholders.
 - `AdminGuard` protects every admin route: signed-out users go to `/login` (and return afterwards), while signed-in non-ADMIN users are sent to `/`.
 - The sidebar is fixed at 200px on desktop and becomes a slide-out drawer (menu button, overlay, Esc) on small screens. "← Storefront" returns to the shop.
 - After login, ADMIN users land on `/admin` and customers on `/`.
 - `OverviewPage` loads real data through `useAdminOverview` (`GET /api/order`, `/api/product`, `/api/customer`, `/api/product-variants`). Revenue sums paid/shipped/delivered orders; month-over-month notes compare with the previous month. Recent Orders shows the 5 newest orders, and Inventory sums variant stock per product (lowest stock first). It has loading skeletons, an error + retry state and empty states.
-- The backend has no product discount/compare-at field, so inventory cards show stock only (no discount badge).
+- `ProductsPage` loads products, categories and variants through `useAdminProducts`. It shows Total Products, Discounted and Low Stock stats (low stock = 5 or fewer active-variant units), filter tabs (All / In Stock / Low Stock), search, and a table with product image, category, lowest active-variant price, discount badge, stock, status and actions.
+- The Add Product button opens a validated form modal (`react-hook-form` + `zod`) for name, category, description, image URL, discount percentage and active flag. The pencil opens the same modal prefilled; the trash icon opens a delete confirmation. Saves/deletes call the existing admin product endpoints and invalidate admin, overview and catalog queries. Errors are shown in the dialog.
+- Overview inventory cards show stock only (no discount badge).
 
 ## Styling rules
 
@@ -135,7 +144,7 @@ Signing out only deletes the two values from `localStorage`. The backend token s
 
 ## Backend things worth knowing
 
-- Only `/api/auth/login` and `/api/auth/register` work without a token. Most other endpoints need `Authorization: Bearer <token>`.
+- `/api/auth/login`, `/api/auth/register` and catalog GETs (`/api/product`, `/api/product-variants`, `/api/category`, `/api/reviews`) are public. Most other endpoints need `Authorization: Bearer <token>`; product create/update/delete and image upload require an `ADMIN` token.
 - The backend has rate limits: login 5 requests per minute, register 3 per minute, and 60 requests per minute for everything else per user or anonymous IP. A blocked request returns `429` with a `Retry-After` header.
 - Catalog GETs (`/api/product`, `/api/product-variants`, `/api/category`, `/api/reviews`) are public. Cart and cart-item endpoints need a token and use the signed-in customer's own carts.
 - Backend errors look like `{ "status": 404, "error": "Not found", "message": "..." }`. Always show the `message` to the user.
@@ -172,19 +181,21 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Admin dashboard shell: role-protected `/admin` routes and a sidebar with a mobile drawer
 - [x] Overview page fed by the real backend (metrics, recent orders, inventory)
 - [x] Role-based redirect after login (ADMIN → dashboard, customer → home)
+- [x] Global `401` handling: stale sessions are cleared, public requests retry without the token, and protected pages fall back to `/login`
+- [x] Admin Products page with live stats, filters, search and product CRUD (create/edit/delete basic product fields + discount)
 
 ## What to build next
 
 - [ ] Wire the "+" button on home product cards to the cart API
-- [ ] Add discount/compare-at price support to the backend and show the red discount badge again
+- [ ] Show `discountPercentage` on the storefront catalog and product detail pages
 - [ ] Product catalog page with search and category filtering
 - [ ] Checkout page: choose address, create order (`POST /api/order`) and wire the drawer's Checkout button
 - [ ] Address book page (list, add, edit, default address)
 - [ ] Order history page (`GET /api/order`)
 - [ ] Profile page (`GET /api/customer/me`, `PUT /api/customer/me`)
 - [ ] Protect pages that need login and redirect to `/login`
-- [ ] Handle expired tokens: on `401`, sign out and send user to `/login`
-- [ ] Admin pages beyond Overview: products, variants, categories, inventory, orders, order items, payments, customers, shipments
+- [ ] Admin pages beyond Overview and Products: variants, categories, inventory, orders, order items, payments, customers, shipments
+- [ ] Admin product image upload through Cloudinary (`POST /api/product/{id}/image`)
 - [ ] PayWay payment flow in the checkout
 - [ ] Search and category filtering on the home/catalog page
 

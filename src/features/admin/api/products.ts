@@ -8,19 +8,32 @@ export type AdminProductStatus = 'active' | 'low-stock' | 'inactive'
 export interface AdminProductRow {
   id: number
   name: string
+  categoryId: number
   category: string
+  description: string | null
   imageUrl: string | null
   price: number | null
   discountPercentage: number
   stock: number
+  isActive: boolean
   status: AdminProductStatus
 }
 
 export interface AdminProductsData {
   products: AdminProductRow[]
+  categories: Category[]
   totalProducts: number
   discountedProducts: number
   lowStockProducts: number
+}
+
+export interface ProductInput {
+  categoryId: number
+  name: string
+  description: string | null
+  imageUrl: string | null
+  isActive: boolean
+  discountPercentage: number
 }
 
 export async function fetchAdminProducts(): Promise<AdminProductsData> {
@@ -59,19 +72,37 @@ export async function fetchAdminProducts(): Promise<AdminProductsData> {
     return {
       id: product.id,
       name: product.name,
+      categoryId: product.categoryId,
       category: categoryById.get(product.categoryId)?.name ?? 'Uncategorized',
+      description: product.description,
       imageUrl: product.imageUrl,
       price,
       discountPercentage,
       stock,
+      isActive: product.isActive,
       status,
     }
   })
 
   return {
     products: rows,
+    categories,
     totalProducts: rows.length,
     discountedProducts: rows.filter((row) => row.discountPercentage > 0).length,
     lowStockProducts: rows.filter((row) => row.status === 'low-stock').length,
   }
+}
+
+export async function createProduct(input: ProductInput) {
+  const { data } = await http.post<Product>('/product', input)
+  return data
+}
+
+export async function updateProduct(id: number, input: ProductInput) {
+  const { data } = await http.put<Product>(`/product/${id}`, input)
+  return data
+}
+
+export async function deleteProduct(id: number) {
+  await http.delete(`/product/${id}`)
 }

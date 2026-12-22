@@ -7,6 +7,7 @@ export interface Product {
   description: string | null
   imageUrl: string | null
   isActive: boolean
+  discountPercentage: number
   createdAt: string
 }
 

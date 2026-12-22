@@ -1,4 +1,4 @@
-import { Box, CreditCard, LayoutGrid, List, Receipt, Users, Warehouse } from 'lucide-react'
+import { Box, CreditCard, Layers, LayoutGrid, List, Receipt, Users, Warehouse } from 'lucide-react'
 
 export type AdminIcon = typeof LayoutGrid
 
@@ -11,6 +11,7 @@ export interface AdminNavItem {
 export const adminNav: AdminNavItem[] = [
   { label: 'Overview', to: '/admin/overview', icon: LayoutGrid },
   { label: 'Products', to: '/admin/products', icon: Box },
+  { label: 'Variants', to: '/admin/variants', icon: Layers },
   { label: 'Inventory', to: '/admin/inventory', icon: Warehouse },
   { label: 'Orders', to: '/admin/orders', icon: Receipt },
   { label: 'Order Items', to: '/admin/order-items', icon: List },

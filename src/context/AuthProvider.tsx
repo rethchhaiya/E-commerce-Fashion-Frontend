@@ -36,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { data } = await http.get<Customer>('/customer/me')
       saveSession(token.token, data)
+      return data
     } catch (error) {
       localStorage.removeItem(TOKEN_KEY)
       throw error

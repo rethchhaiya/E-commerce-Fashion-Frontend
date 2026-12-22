@@ -35,7 +35,7 @@ export default function LoginPage() {
 
   const mutation = useMutation({
     mutationFn: (values: LoginForm) => login(values.email, values.password),
-    onSuccess: () => navigate(redirectTo, { replace: true }),
+    onSuccess: (customer) => navigate(customer.role === 'ADMIN' ? '/admin' : '/', { replace: true }),
     onError: (error) => setFormError(getApiErrorMessage(error, 'Unable to sign in. Please try again.')),
   })
 

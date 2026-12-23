@@ -137,7 +137,8 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - `ProductsPage` loads products, categories and variants through `useAdminProducts`. It shows Total Products, Discounted and Low Stock stats (low stock = 5 or fewer active-variant units), filter tabs (All / In Stock / Low Stock), search, and a table with product image, category, lowest active-variant price, discount badge, stock, status and actions.
 - The Add Product button opens a validated form modal (`react-hook-form` + `zod`) for name, category, description, image URL, discount percentage and active flag. The pencil opens the same modal prefilled; the trash icon opens a delete confirmation. Saves/deletes call the existing admin product endpoints and invalidate admin, overview and catalog queries. Errors are shown in the dialog.
 - Overview inventory cards show stock only (no discount badge).
-- `VariantsPage` loads variants through `useAdminVariants` from `GET /api/product-variants/admin` (ADMIN token, includes cost). It shows Total Variants, Active and Low Stock stats; filter tabs All / Active / Inactive / Low Stock; search by SKU or variant name; and a table with SKU, variant name, price and cost (`$0.00`), stock (red at 5 or fewer), status badge, created date (`22 Dec 2026`) and a pencil action placeholder. The Add Variant button and pencil are not wired yet.
+- `VariantsPage` loads variants through `useAdminVariants` from `GET /api/product-variants/admin` (ADMIN token, includes cost) plus products from `GET /api/product`. It shows Total Variants, Active and Low Stock stats; filter tabs All / Active / Inactive / Low Stock; search by SKU or variant name; and a table with SKU, variant name, price and cost (`$0.00`), stock (red at 5 or fewer), status badge, created date (`22 Dec 2026`) and edit/delete actions.
+- The Add Variant button opens a validated form modal (`react-hook-form` + `zod`) for product, SKU, variant name, price, cost, stock quantity and active flag (create uses `POST /api/product-variants`, edit uses `PUT /api/product-variants/{id}`). The trash icon opens a delete confirmation (`DELETE /api/product-variants/{id}`). Saves/deletes invalidate the admin, catalog and overview queries and show backend errors in the dialog (e.g. duplicate SKU `409`).
 
 ## Styling rules
 
@@ -187,7 +188,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Role-based redirect after login (ADMIN → dashboard, customer → home)
 - [x] Global `401` handling: stale sessions are cleared, public requests retry without the token, and protected pages fall back to `/login`
 - [x] Admin Products page with live stats, filters, search and product CRUD (create/edit/delete basic product fields + discount)
-- [x] Admin Product Variants page with live stats, filters, search, cost/price formatting and status badges (read-only for now)
+- [x] Admin Product Variants page with live stats, filters, search, cost/price formatting, status badges and full CRUD (add/edit/delete)
 
 ## What to build next
 
@@ -199,7 +200,6 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [ ] Order history page (`GET /api/order`)
 - [ ] Profile page (`GET /api/customer/me`, `PUT /api/customer/me`)
 - [ ] Protect pages that need login and redirect to `/login`
-- [ ] Variant CRUD (Add Variant button, edit modal, delete) on the admin Variants page
 - [ ] Admin pages beyond Overview, Products and Variants: categories, inventory, orders, order items, payments, customers, shipments
 - [ ] Admin product image upload through Cloudinary (`POST /api/product/{id}/image`)
 - [ ] PayWay payment flow in the checkout

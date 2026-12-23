@@ -43,7 +43,7 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then returns to the previous page (or `/`) |
 | `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
 | `/cart` | `src/features/cart/CartDrawer.tsx` | Slide-in bag drawer (also opened from the bag icons): Bag and Wishlist tabs, size/quantity editing, sold-out handling and totals |
-| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows catalog CRUD; `/admin/variants` lists product variants with cost; the other admin routes are placeholders |
+| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows catalog CRUD; `/admin/variants` shows variant CRUD with cost; `/admin/inventory` shows the stock movement ledger with restock; the other admin routes are placeholders |
 
 ## How login works
 
@@ -129,7 +129,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 
 ## How the admin dashboard works
 
-- `/admin` renders the admin layout and redirects to `/admin/overview`. `/admin/products` and `/admin/variants` are built; `inventory`, `orders`, `order-items`, `payments` and `customers` are still placeholders.
+- `/admin` renders the admin layout and redirects to `/admin/overview`. `/admin/products`, `/admin/variants` and `/admin/inventory` are built; `orders`, `order-items`, `payments` and `customers` are still placeholders.
 - `AdminGuard` protects every admin route: signed-out users go to `/login` (and return afterwards), while signed-in non-ADMIN users are sent to `/`.
 - The sidebar is fixed at 200px on desktop and becomes a slide-out drawer (menu button, overlay, Esc) on small screens. "← Storefront" returns to the shop.
 - After login, ADMIN users land on `/admin` and customers on `/`.
@@ -139,6 +139,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - Overview inventory cards show stock only (no discount badge).
 - `VariantsPage` loads variants through `useAdminVariants` from `GET /api/product-variants/admin` (ADMIN token, includes cost) plus products from `GET /api/product`. It shows Total Variants, Active and Low Stock stats; filter tabs All / Active / Inactive / Low Stock; search by SKU or variant name; and a table with SKU, variant name, price and cost (`$0.00`), stock (red at 5 or fewer), status badge, created date (`22 Dec 2026`) and edit/delete actions.
 - The Add Variant button opens a validated form modal (`react-hook-form` + `zod`) for product, SKU, variant name, price, cost, stock quantity and active flag (create uses `POST /api/product-variants`, edit uses `PUT /api/product-variants/{id}`). The trash icon opens a delete confirmation (`DELETE /api/product-variants/{id}`). Saves/deletes invalidate the admin, catalog and overview queries and show backend errors in the dialog (e.g. duplicate SKU `409`).
+- `InventoryPage` loads the stock ledger through `useAdminInventory` (`GET /api/inventory`, `/api/product-variants/admin`, `/api/customer`), mapping `variantId` to SKU and `createdBy` to customer name. It shows Total Units, Low Stock (1–5 units) and Out of Stock (0) cards; filter tabs All / Restock / Order / Adjustment (`sale` rows show as "Order"); search by variant SKU/ID, order ID or user. The table lists variant, signed change quantity (negative crimson, positive `+`), reason badge, order ID (`—` when null), creator, note and `YYYY-MM-DD HH:mm` timestamp. "+ Restock" opens a validated modal (variant, units, note) that posts `POST /api/inventory/adjustments` with reason `restock`, refreshes the ledger and stock-related queries, and shows backend errors (e.g. insufficient stock `409`).
 
 ## Styling rules
 
@@ -189,6 +190,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Global `401` handling: stale sessions are cleared, public requests retry without the token, and protected pages fall back to `/login`
 - [x] Admin Products page with live stats, filters, search and product CRUD (create/edit/delete basic product fields + discount)
 - [x] Admin Product Variants page with live stats, filters, search, cost/price formatting, status badges and full CRUD (add/edit/delete)
+- [x] Admin Inventory page with ledger table, reason filters, search, stock stat cards and a Restock modal
 
 ## What to build next
 
@@ -200,7 +202,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [ ] Order history page (`GET /api/order`)
 - [ ] Profile page (`GET /api/customer/me`, `PUT /api/customer/me`)
 - [ ] Protect pages that need login and redirect to `/login`
-- [ ] Admin pages beyond Overview, Products and Variants: categories, inventory, orders, order items, payments, customers, shipments
+- [ ] Admin pages beyond Overview, Products, Variants and Inventory: categories, orders, order items, payments, customers, shipments
 - [ ] Admin product image upload through Cloudinary (`POST /api/product/{id}/image`)
 - [ ] PayWay payment flow in the checkout
 - [ ] Search and category filtering on the home/catalog page

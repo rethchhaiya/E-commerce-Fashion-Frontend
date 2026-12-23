@@ -6,6 +6,7 @@ import AdminLayout from '../features/admin/layouts/AdminLayout'
 import CartDrawer from '../features/cart/CartDrawer'
 import { CartDrawerProvider } from '../features/cart/CartDrawerProvider'
 import AdminSectionPage from '../pages/admin/AdminSectionPage'
+import InventoryPage from '../pages/admin/InventoryPage'
 import OverviewPage from '../pages/admin/OverviewPage'
 import ProductsPage from '../pages/admin/ProductsPage'
 import VariantsPage from '../pages/admin/VariantsPage'
@@ -40,10 +41,7 @@ function AppRoutes() {
             <Route path="overview" element={<OverviewPage />} />
             <Route path="products" element={<ProductsPage />} />
             <Route path="variants" element={<VariantsPage />} />
-            <Route
-              path="inventory"
-              element={<AdminSectionPage description="Track stock levels and variant availability." title="Inventory" />}
-            />
+            <Route path="inventory" element={<InventoryPage />} />
             <Route
               path="orders"
               element={<AdminSectionPage description="Review and process customer orders." title="Orders" />}

@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Pencil, Plus, Search } from 'lucide-react'
-import type { AdminProductVariant } from '../../features/admin/api/variants'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import {
+  createVariant,
+  deleteVariant,
+  updateVariant,
+  type AdminProductVariant,
+  type VariantInput,
+} from '../../features/admin/api/variants'
+import DeleteVariantDialog from '../../features/admin/components/DeleteVariantDialog'
+import VariantFormModal from '../../features/admin/components/VariantFormModal'
 import { LOW_STOCK_THRESHOLD } from '../../features/admin/constants'
 import { useAdminVariants } from '../../features/admin/hooks/useAdminVariants'
 import { getApiErrorMessage } from '../../lib/api-error'
@@ -44,7 +53,13 @@ function formatCreatedAt(value: string) {
   return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date)
 }
 
-function VariantRow({ variant }: { variant: AdminProductVariant }) {
+interface VariantRowProps {
+  variant: AdminProductVariant
+  onEdit: (variant: AdminProductVariant) => void
+  onDelete: (variant: AdminProductVariant) => void
+}
+
+function VariantRow({ variant, onEdit, onDelete }: VariantRowProps) {
   const status = statusStyles[variant.isActive ? 'active' : 'inactive']
   const isLowStock = variant.stockQuantity <= LOW_STOCK_THRESHOLD
 
@@ -72,13 +87,24 @@ function VariantRow({ variant }: { variant: AdminProductVariant }) {
         {formatCreatedAt(variant.createdAt)}
       </td>
       <td className={tableCell}>
-        <button
-          aria-label={`Edit ${variant.sku}`}
-          className="inline-flex size-8 cursor-pointer items-center justify-center border border-transparent text-[#555] transition-colors hover:border-[#e5e5e5] hover:text-[#111]"
-          type="button"
-        >
-          <Pencil aria-hidden="true" size={15} strokeWidth={1.7} />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            aria-label={`Edit ${variant.sku}`}
+            className="inline-flex size-8 cursor-pointer items-center justify-center border border-transparent text-[#555] transition-colors hover:border-[#e5e5e5] hover:text-[#111]"
+            type="button"
+            onClick={() => onEdit(variant)}
+          >
+            <Pencil aria-hidden="true" size={15} strokeWidth={1.7} />
+          </button>
+          <button
+            aria-label={`Delete ${variant.sku}`}
+            className="inline-flex size-8 cursor-pointer items-center justify-center border border-transparent text-[#555] transition-colors hover:border-[#f0caca] hover:text-[#bc1c1c]"
+            type="button"
+            onClick={() => onDelete(variant)}
+          >
+            <Trash2 aria-hidden="true" size={15} strokeWidth={1.7} />
+          </button>
+        </div>
       </td>
     </tr>
   )
@@ -123,8 +149,84 @@ function VariantsError({ message, onRetry }: { message: string; onRetry: () => v
 
 export default function VariantsPage() {
   const { data, error, isError, isPending, refetch } = useAdminVariants()
+  const queryClient = useQueryClient()
   const [activeFilter, setActiveFilter] = useState<VariantFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [formTarget, setFormTarget] = useState<AdminProductVariant | 'new' | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<AdminProductVariant | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const invalidateVariantQueries = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin-variants'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin-products'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin-overview'] })
+    void queryClient.invalidateQueries({ queryKey: ['products'] })
+    void queryClient.invalidateQueries({ queryKey: ['product-detail'] })
+    void queryClient.invalidateQueries({ queryKey: ['product-variants'] })
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: ({ id, input }: { id: number | null; input: VariantInput }) =>
+      id === null ? createVariant(input) : updateVariant(id, input),
+    onMutate: () => setFormError(null),
+    onSuccess: () => {
+      invalidateVariantQueries()
+      setFormTarget(null)
+    },
+    onError: (mutationError) => {
+      setFormError(
+        getApiErrorMessage(mutationError, 'Unable to save the variant. Please try again.'),
+      )
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteVariant,
+    onMutate: () => setDeleteError(null),
+    onSuccess: () => {
+      invalidateVariantQueries()
+      setDeleteTarget(null)
+    },
+    onError: (mutationError) => {
+      setDeleteError(
+        getApiErrorMessage(mutationError, 'Unable to delete the variant. Please try again.'),
+      )
+    },
+  })
+
+  const openCreate = () => {
+    setFormError(null)
+    setFormTarget('new')
+  }
+
+  const openEdit = (variant: AdminProductVariant) => {
+    setFormError(null)
+    setFormTarget(variant)
+  }
+
+  const closeForm = () => {
+    setFormTarget(null)
+    setFormError(null)
+  }
+
+  const submitForm = (input: VariantInput) => {
+    if (!formTarget) return
+    saveMutation.mutate({
+      id: formTarget === 'new' ? null : formTarget.id,
+      input,
+    })
+  }
+
+  const openDelete = (variant: AdminProductVariant) => {
+    setDeleteError(null)
+    setDeleteTarget(variant)
+  }
+
+  const closeDelete = () => {
+    setDeleteTarget(null)
+    setDeleteError(null)
+  }
 
   const visibleVariants = useMemo(() => {
     if (!data) return []
@@ -151,8 +253,10 @@ export default function VariantsPage() {
           Product Variants
         </h1>
         <button
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 border border-[#111] bg-[#111] px-5 text-[11px] font-medium tracking-[0.8px] text-white uppercase transition-colors hover:bg-white hover:text-[#111]"
+          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 border border-[#111] bg-[#111] px-5 text-[11px] font-medium tracking-[0.8px] text-white uppercase transition-colors hover:bg-white hover:text-[#111] disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!data}
           type="button"
+          onClick={openCreate}
         >
           <Plus aria-hidden="true" size={15} strokeWidth={2} />
           Add Variant
@@ -245,7 +349,12 @@ export default function VariantsPage() {
                     </tr>
                   ) : (
                     visibleVariants.map((variant) => (
-                      <VariantRow key={variant.id} variant={variant} />
+                      <VariantRow
+                        key={variant.id}
+                        variant={variant}
+                        onDelete={openDelete}
+                        onEdit={openEdit}
+                      />
                     ))
                   )}
                 </tbody>
@@ -259,6 +368,28 @@ export default function VariantsPage() {
           </section>
         </>
       ) : null}
+
+      {formTarget && (
+        <VariantFormModal
+          key={formTarget === 'new' ? 'new' : formTarget.id}
+          errorMessage={formError}
+          isPending={saveMutation.isPending}
+          products={data?.products ?? []}
+          variant={formTarget === 'new' ? null : formTarget}
+          onClose={closeForm}
+          onSubmit={submitForm}
+        />
+      )}
+
+      {deleteTarget && (
+        <DeleteVariantDialog
+          errorMessage={deleteError}
+          isPending={deleteMutation.isPending}
+          variant={deleteTarget}
+          onCancel={closeDelete}
+          onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+        />
+      )}
     </div>
   )
 }

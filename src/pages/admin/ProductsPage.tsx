@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import {
   createProduct,
   deleteProduct,
   updateProduct,
+  uploadProductImage,
   type AdminProductRow,
   type AdminProductStatus,
   type ProductInput,
@@ -165,6 +166,7 @@ export default function ProductsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [formTarget, setFormTarget] = useState<AdminProductRow | 'new' | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AdminProductRow | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
@@ -177,12 +179,37 @@ export default function ProductsPage() {
   }
 
   const saveMutation = useMutation({
-    mutationFn: ({ id, input }: { id: number | null; input: ProductInput }) =>
-      id === null ? createProduct(input) : updateProduct(id, input),
-    onMutate: () => setFormError(null),
-    onSuccess: () => {
+    mutationFn: async ({
+      id,
+      input,
+      imageFile,
+    }: {
+      id: number | null
+      input: ProductInput
+      imageFile: File | null
+    }) => {
+      const saved = id === null ? await createProduct(input) : await updateProduct(id, input)
+      if (!imageFile) return { imageError: null as string | null }
+      try {
+        await uploadProductImage(saved.id, imageFile)
+        return { imageError: null as string | null }
+      } catch (uploadError) {
+        return {
+          imageError: `The product was saved, but the image upload failed. ${getApiErrorMessage(
+            uploadError,
+            'Please try again.',
+          )}`,
+        }
+      }
+    },
+    onMutate: () => {
+      setFormError(null)
+      setActionError(null)
+    },
+    onSuccess: (result) => {
       invalidateProductQueries()
       setFormTarget(null)
+      if (result.imageError) setActionError(result.imageError)
     },
     onError: (mutationError) => {
       setFormError(
@@ -220,11 +247,12 @@ export default function ProductsPage() {
     setFormError(null)
   }
 
-  const submitForm = (input: ProductInput) => {
+  const submitForm = (input: ProductInput, imageFile: File | null) => {
     if (!formTarget) return
     saveMutation.mutate({
       id: formTarget === 'new' ? null : formTarget.id,
       input,
+      imageFile,
     })
   }
 
@@ -271,6 +299,23 @@ export default function ProductsPage() {
           Add Product
         </button>
       </header>
+
+      {actionError && (
+        <div
+          className="mt-5 flex items-start justify-between gap-4 border border-[#bc1c1c] bg-[#fff5f5] px-4 py-3 text-[12px] text-[#bc1c1c]"
+          role="alert"
+        >
+          <p>{actionError}</p>
+          <button
+            aria-label="Dismiss error"
+            className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center transition-opacity hover:opacity-70"
+            type="button"
+            onClick={() => setActionError(null)}
+          >
+            <X aria-hidden="true" size={14} strokeWidth={1.8} />
+          </button>
+        </div>
+      )}
 
       {isPending ? (
         <ProductsSkeleton />

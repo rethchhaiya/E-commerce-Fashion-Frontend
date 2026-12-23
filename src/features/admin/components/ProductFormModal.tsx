@@ -1,10 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { X } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { PRODUCT_IMAGE_PLACEHOLDER } from '../../catalog/constants'
 import type { Category } from '../../catalog/types/catalog'
 import type { AdminProductRow, ProductInput } from '../api/products'
+
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 
 const productSchema = z.object({
   name: z
@@ -14,7 +17,6 @@ const productSchema = z.object({
     .max(255, 'Product name must be at most 255 characters'),
   categoryId: z.string().min(1, 'Choose a category'),
   description: z.string().max(2000, 'Description must be at most 2000 characters'),
-  imageUrl: z.string().trim().max(2048, 'Image URL must be at most 2048 characters'),
   discountPercentage: z
     .string()
     .trim()
@@ -35,7 +37,7 @@ interface ProductFormModalProps {
   isPending: boolean
   errorMessage: string | null
   onClose: () => void
-  onSubmit: (input: ProductInput) => void
+  onSubmit: (input: ProductInput, imageFile: File | null) => void
 }
 
 const labelClass = 'mb-2 block text-[10px] font-medium tracking-[1.2px] text-[#555] uppercase'
@@ -55,6 +57,13 @@ export default function ProductFormModal({
   onClose,
   onSubmit,
 }: ProductFormModalProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const imagePreview = useMemo(
+    () => (imageFile ? URL.createObjectURL(imageFile) : null),
+    [imageFile],
+  )
   const {
     register,
     handleSubmit,
@@ -65,11 +74,15 @@ export default function ProductFormModal({
       name: product?.name ?? '',
       categoryId: product ? String(product.categoryId) : '',
       description: product?.description ?? '',
-      imageUrl: product?.imageUrl ?? '',
       discountPercentage: String(product?.discountPercentage ?? 0),
       isActive: product?.isActive ?? true,
     },
   })
+
+  useEffect(() => {
+    if (!imagePreview) return
+    return () => URL.revokeObjectURL(imagePreview)
+  }, [imagePreview])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -84,17 +97,47 @@ export default function ProductFormModal({
     }
   }, [isPending, onClose])
 
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null
+    if (!file) {
+      setImageFile(null)
+      setImageError(null)
+      return
+    }
+    if (!file.type.startsWith('image/')) {
+      setImageError('Only image files are allowed')
+      event.target.value = ''
+      return
+    }
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      setImageError('Image file is too large (maximum 5 MB)')
+      event.target.value = ''
+      return
+    }
+    setImageError(null)
+    setImageFile(file)
+  }
+
+  const clearImage = () => {
+    setImageFile(null)
+    setImageError(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
   const submit = handleSubmit((values) => {
+    if (imageError) return
     const description = values.description.trim()
-    const imageUrl = values.imageUrl.trim()
-    onSubmit({
-      categoryId: Number(values.categoryId),
-      name: values.name,
-      description: description.length > 0 ? description : null,
-      imageUrl: imageUrl.length > 0 ? imageUrl : null,
-      isActive: values.isActive,
-      discountPercentage: Number(values.discountPercentage),
-    })
+    onSubmit(
+      {
+        categoryId: Number(values.categoryId),
+        name: values.name,
+        description: description.length > 0 ? description : null,
+        imageUrl: product?.imageUrl ?? null,
+        isActive: values.isActive,
+        discountPercentage: Number(values.discountPercentage),
+      },
+      imageFile,
+    )
   })
 
   return (
@@ -219,18 +262,61 @@ export default function ProductFormModal({
             </div>
 
             <div>
-              <label className={labelClass} htmlFor="product-image">
-                Image URL
+              <label className={labelClass} htmlFor="product-image-file">
+                Product image
               </label>
+              <div className="flex items-start gap-4">
+                <img
+                  alt={product ? product.name : 'Product preview'}
+                  className="size-24 shrink-0 border border-[#e5e5e5] bg-[#f7f5f3] object-cover"
+                  src={imagePreview ?? product?.imageUrl ?? PRODUCT_IMAGE_PLACEHOLDER}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      className="inline-flex h-9 cursor-pointer items-center border border-[#e5e5e5] bg-white px-4 text-[11px] font-medium tracking-[0.7px] text-[#111] uppercase transition-colors hover:border-[#111] disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={isPending}
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      {imageFile ? 'Change image' : 'Choose image'}
+                    </button>
+                    {imageFile && (
+                      <button
+                        className="cursor-pointer text-[11px] text-[#555] underline transition-colors hover:text-[#111] disabled:cursor-not-allowed"
+                        disabled={isPending}
+                        type="button"
+                        onClick={clearImage}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-2 truncate text-[11px] text-[#555]">
+                    {imageFile
+                      ? imageFile.name
+                      : product?.imageUrl
+                        ? 'Current image'
+                        : 'No image selected'}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#555]">
+                    JPG, PNG or WebP up to 5 MB. Uploaded to Cloudinary when you save.
+                  </p>
+                </div>
+              </div>
               <input
-                className={inputClass}
-                id="product-image"
-                placeholder="https://..."
-                type="url"
-                aria-invalid={Boolean(errors.imageUrl)}
-                {...register('imageUrl')}
+                accept="image/*"
+                className="sr-only"
+                id="product-image-file"
+                ref={fileInputRef}
+                type="file"
+                onChange={handleFileChange}
               />
-              {errors.imageUrl && <p className={errorClass}>{errors.imageUrl.message}</p>}
+              {imageError && (
+                <p className={errorClass} role="alert">
+                  {imageError}
+                </p>
+              )}
             </div>
 
             <label className="flex cursor-pointer items-center gap-3 text-[12px] text-[#111]">

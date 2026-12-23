@@ -82,8 +82,8 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - `src/features/admin/layouts/AdminLayout.tsx` — admin shell: sidebar, mobile menu button and `<Outlet />`.
 - `src/features/admin/api/overview.ts` + `hooks/useAdminOverview.ts` + `types/admin.ts` — dashboard data: fetch orders/products/customers/variants and aggregate metrics, recent orders and inventory.
 - `src/pages/admin/OverviewPage.tsx` — Overview dashboard UI (stat cards, recent orders table, inventory).
-- `src/features/admin/api/products.ts` + `hooks/useAdminProducts.ts` — admin products data: fetch products/categories/variants, derive price/stock/status/stats, and create/update/delete products (`POST/PUT/DELETE /api/product`).
-- `src/features/admin/components/ProductFormModal.tsx` — add/edit product dialog (name, category, description, image URL, discount %, active).
+- `src/features/admin/api/products.ts` + `hooks/useAdminProducts.ts` — admin products data: fetch products/categories/variants, derive price/stock/status/stats, create/update/delete products (`POST/PUT/DELETE /api/product`) and upload images (`POST /api/product/{id}/image` as multipart `file`).
+- `src/features/admin/components/ProductFormModal.tsx` — add/edit product dialog (name, category, description, product image file picker with preview, discount %, active). Validates image type and the 5 MB limit in the browser.
 - `src/features/admin/components/DeleteProductDialog.tsx` — delete confirmation dialog.
 - `src/pages/admin/ProductsPage.tsx` — admin Products page: stat cards, All/In Stock/Low Stock filters, search, product table and CRUD dialogs.
 - `src/features/admin/constants.ts` — shared admin constants (`LOW_STOCK_THRESHOLD = 5`).
@@ -105,6 +105,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - The product page selects the first in-stock variant by default. Selecting another variant updates the price; out-of-stock variants are disabled.
 - Backend products now return `discountPercentage` (0–100). The admin Products page shows it as a red discount badge and lets admins edit it; the storefront Home/product pages do not render discounts yet.
 - Products with `imageUrl: null` fall back to the local placeholder image; the user said that is fine for now.
+- Product images are uploaded from the admin product form: the chosen file is sent to `POST /api/product/{id}/image` as `multipart/form-data` (`file` part) after the product is created/updated. The backend uploads it to Cloudinary and stores the returned secure URL as `imageUrl`, which the storefront uses directly. The form previews the selected file locally; when editing an existing product it keeps the current `imageUrl` unless a new file is uploaded.
 - Reviews are empty in the current database, so the page shows "No reviews yet" until real reviews exist.
 
 ## How adding to bag works
@@ -135,7 +136,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - After login, ADMIN users land on `/admin` and customers on `/`.
 - `OverviewPage` loads real data through `useAdminOverview` (`GET /api/order`, `/api/product`, `/api/customer`, `/api/product-variants`). Revenue sums paid/shipped/delivered orders; month-over-month notes compare with the previous month. Recent Orders shows the 5 newest orders, and Inventory sums variant stock per product (lowest stock first). It has loading skeletons, an error + retry state and empty states.
 - `ProductsPage` loads products, categories and variants through `useAdminProducts`. It shows Total Products, Discounted and Low Stock stats (low stock = 5 or fewer active-variant units), filter tabs (All / In Stock / Low Stock), search, and a table with product image, category, lowest active-variant price, discount badge, stock, status and actions.
-- The Add Product button opens a validated form modal (`react-hook-form` + `zod`) for name, category, description, image URL, discount percentage and active flag. The pencil opens the same modal prefilled; the trash icon opens a delete confirmation. Saves/deletes call the existing admin product endpoints and invalidate admin, overview and catalog queries. Errors are shown in the dialog.
+- The Add Product button opens a validated form modal (`react-hook-form` + `zod`) for name, category, description, image file, discount percentage and active flag. The pencil opens the same modal prefilled; the trash icon opens a delete confirmation. Saves/deletes call the existing admin product endpoints and invalidate admin, overview and catalog queries. When a file is chosen, the form saves the product first, then uploads the file to `POST /api/product/{id}/image` (Cloudinary via backend). Errors saving the product show in the dialog; if saving succeeds but the image upload fails, the dialog closes and a dismissible error banner appears on the page. Selected images must be `image/*` and at most 5 MB.
 - Overview inventory cards show stock only (no discount badge).
 - `VariantsPage` loads variants through `useAdminVariants` from `GET /api/product-variants/admin` (ADMIN token, includes cost) plus products from `GET /api/product`. It shows Total Variants, Active and Low Stock stats; filter tabs All / Active / Inactive / Low Stock; search by SKU or variant name; and a table with SKU, variant name, price and cost (`$0.00`), stock (red at 5 or fewer), status badge, created date (`22 Dec 2026`) and edit/delete actions.
 - The Add Variant button opens a validated form modal (`react-hook-form` + `zod`) for product, SKU, variant name, price, cost, stock quantity and active flag (create uses `POST /api/product-variants`, edit uses `PUT /api/product-variants/{id}`). The trash icon opens a delete confirmation (`DELETE /api/product-variants/{id}`). Saves/deletes invalidate the admin, catalog and overview queries and show backend errors in the dialog (e.g. duplicate SKU `409`).
@@ -193,6 +194,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Admin Product Variants page with live stats, filters, search, cost/price formatting, status badges and full CRUD (add/edit/delete)
 - [x] Admin Inventory page with ledger table, reason filters, search, stock stat cards and a Restock modal
 - [x] Admin Orders page with orders table, status filters, search and a live order detail panel
+- [x] Admin product image upload from device (Cloudinary via `POST /api/product/{id}/image`) instead of an image URL field
 
 ## What to build next
 
@@ -206,7 +208,6 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [ ] Protect pages that need login and redirect to `/login`
 - [ ] Admin pages beyond Overview, Products, Variants, Inventory and Orders: categories, order items, payments, customers, shipments
 - [ ] Wire the "+ New Order" button on the admin Orders page (`POST /api/order`)
-- [ ] Admin product image upload through Cloudinary (`POST /api/product/{id}/image`)
 - [ ] PayWay payment flow in the checkout
 - [ ] Search and category filtering on the home/catalog page
 

@@ -105,3 +105,12 @@ export async function updateProduct(id: number, input: ProductInput) {
 export async function deleteProduct(id: number) {
   await http.delete(`/product/${id}`)
 }
+
+export async function uploadProductImage(id: number, file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await http.post<Product>(`/product/${id}/image`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
+}

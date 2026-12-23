@@ -22,6 +22,12 @@ export interface AdminOrder {
   customerId: number
   customer: AdminOrderCustomer
   items: AdminOrderItem[]
+  shippingAddressId: number | null
+  shippingRecipientName: string
+  shippingPhone: string
+  shippingAddressLine: string
+  shippingCity: string
+  shippingProvince: string
   status: OrderStatus
   subtotal: number
   discount: number

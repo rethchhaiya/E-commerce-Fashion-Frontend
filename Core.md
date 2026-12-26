@@ -43,7 +43,7 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then returns to the previous page (or `/`) |
 | `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
 | `/cart` | `src/features/cart/CartDrawer.tsx` | Slide-in bag drawer (also opened from the bag icons): Bag and Wishlist tabs, size/quantity editing, sold-out handling and totals |
-| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows catalog CRUD; `/admin/variants` shows variant CRUD with cost; `/admin/inventory` shows the stock movement ledger with restock; `/admin/orders` shows orders with a detail panel; the remaining admin routes are placeholders |
+| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows catalog CRUD; `/admin/variants` shows variant CRUD with cost; `/admin/inventory` shows the stock movement ledger with restock; `/admin/orders` shows orders with a detail panel; `/admin/order-items` shows line items (mock data for now); the remaining admin routes are placeholders |
 
 ## How login works
 
@@ -89,6 +89,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - `src/features/admin/constants.ts` — shared admin constants (`LOW_STOCK_THRESHOLD = 5`).
 - `src/features/admin/api/variants.ts` + `hooks/useAdminVariants.ts` — loads variants with cost from the admin-only `GET /api/product-variants/admin` and derives Total/Active/Low Stock counts.
 - `src/pages/admin/VariantsPage.tsx` — admin Product Variants page: stat cards, All/Active/Inactive/Low Stock filters, SKU/variant-name search and table (Add/Edit are placeholders for now).
+- `src/pages/admin/OrderItemsPage.tsx` — admin Order Items page (mock rows): stat cards, All/Paid/Shipped/Pending tabs, combined search by order ID / variant ID / product name, and a responsive table with product thumbnails, discount badges and status badges. "+ Add Item" is still a placeholder.
 - `src/pages/admin/AdminSectionPage.tsx` — placeholder for admin sections that are not built yet.
 - `src/features/catalog/types/catalog.ts` — TypeScript shapes matching the backend responses (`Product`, `ProductVariant`, `Review`, `Category`).
 - `src/features/catalog/constants.ts` — `PRODUCT_IMAGE_PLACEHOLDER` used when a product has no `imageUrl`.
@@ -130,7 +131,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 
 ## How the admin dashboard works
 
-- `/admin` renders the admin layout and redirects to `/admin/overview`. `/admin/products`, `/admin/variants`, `/admin/inventory` and `/admin/orders` are built; `order-items`, `payments` and `customers` are still placeholders.
+- `/admin` renders the admin layout and redirects to `/admin/overview`. `/admin/products`, `/admin/variants`, `/admin/inventory`, `/admin/orders` and `/admin/order-items` are built; `payments` and `customers` are still placeholders.
 - `AdminGuard` protects every admin route: signed-out users go to `/login` (and return afterwards), while signed-in non-ADMIN users are sent to `/`.
 - The sidebar is fixed at 200px on desktop and becomes a slide-out drawer (menu button, overlay, Esc) on small screens. "← Storefront" returns to the shop.
 - After login, ADMIN users land on `/admin` and customers on `/`.
@@ -194,6 +195,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Admin Product Variants page with live stats, filters, search, cost/price formatting, status badges and full CRUD (add/edit/delete)
 - [x] Admin Inventory page with ledger table, reason filters, search, stock stat cards and a Restock modal
 - [x] Admin Orders page with orders table, status filters, search and a live order detail panel
+- [x] Admin Order Items page with mock line items, stat cards, status tabs, combined search and a responsive table (API wiring and "+ Add Item" are still pending)
 - [x] Admin product image upload from device (Cloudinary via `POST /api/product/{id}/image`) instead of an image URL field
 
 ## What to build next
@@ -206,7 +208,8 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [ ] Order history page (`GET /api/order`)
 - [ ] Profile page (`GET /api/customer/me`, `PUT /api/customer/me`)
 - [ ] Protect pages that need login and redirect to `/login`
-- [ ] Admin pages beyond Overview, Products, Variants, Inventory and Orders: categories, order items, payments, customers, shipments
+- [ ] Wire the admin Order Items page to `GET /api/order-item` and its "+ Add Item" button
+- [ ] Admin pages beyond Overview, Products, Variants, Inventory, Orders and Order Items: categories, payments, customers, shipments
 - [ ] Wire the "+ New Order" button on the admin Orders page (`POST /api/order`)
 - [ ] PayWay payment flow in the checkout
 - [ ] Search and category filtering on the home/catalog page

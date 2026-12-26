@@ -43,7 +43,7 @@ This value is baked in at build time, so rebuild the frontend if you change it.
 | `/register` | `src/pages/RegisterPage.tsx` | Name, email, phone, password + confirm form, creates account, signs user in, then returns to the previous page (or `/`) |
 | `/product/:productId` | `src/pages/ProductDetailPage.tsx` | Product detail loaded from the API: product, variants (size/price/stock), reviews, fallback image when `imageUrl` is null |
 | `/cart` | `src/features/cart/CartDrawer.tsx` | Slide-in bag drawer (also opened from the bag icons): Bag and Wishlist tabs, size/quantity editing, sold-out handling and totals |
-| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows catalog CRUD; `/admin/variants` shows variant CRUD with cost; `/admin/inventory` shows the stock movement ledger with restock; `/admin/orders` shows orders with a detail panel; `/admin/order-items` shows line items (mock data for now); the remaining admin routes are placeholders |
+| `/admin` | `src/features/admin/layouts/AdminLayout.tsx` | Admin dashboard shell (sidebar + content). `/admin/overview` shows live metrics, recent orders and inventory; `/admin/products` shows catalog CRUD; `/admin/variants` shows variant CRUD with cost; `/admin/inventory` shows the stock movement ledger with restock; `/admin/orders` shows orders with a detail panel; `/admin/order-items` shows line items with CRUD; the remaining admin routes are placeholders |
 
 ## How login works
 
@@ -89,7 +89,10 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - `src/features/admin/constants.ts` — shared admin constants (`LOW_STOCK_THRESHOLD = 5`).
 - `src/features/admin/api/variants.ts` + `hooks/useAdminVariants.ts` — loads variants with cost from the admin-only `GET /api/product-variants/admin` and derives Total/Active/Low Stock counts.
 - `src/pages/admin/VariantsPage.tsx` — admin Product Variants page: stat cards, All/Active/Inactive/Low Stock filters, SKU/variant-name search and table (Add/Edit are placeholders for now).
-- `src/pages/admin/OrderItemsPage.tsx` — admin Order Items page (mock rows): stat cards, All/Paid/Shipped/Pending tabs, combined search by order ID / variant ID / product name, and a responsive table with product thumbnails, discount badges and status badges. "+ Add Item" is still a placeholder.
+- `src/features/admin/api/order-items.ts` + `hooks/useAdminOrderItems.ts` — loads `GET /api/order-items` plus `/api/order`, `/api/product-variants/admin` and `/api/product`, joins each line item with its variant/product/order to derive SKU, product name, image, product discount and order status, computes stats, and wraps create/update/delete (`POST/PUT/DELETE /api/order-items`).
+- `src/features/admin/components/OrderItemFormModal.tsx` — add/edit line item dialog (order, variant, quantity) with stock/price hint and validation.
+- `src/features/admin/components/DeleteOrderItemDialog.tsx` — delete confirmation dialog.
+- `src/pages/admin/OrderItemsPage.tsx` — admin Order Items page: Line Items / Units Sold / Gross Total stat cards, All/Paid/Shipped/Pending tabs, combined search by order ID / variant SKU or ID / product or variant name, responsive table with thumbnails, discount and status badges, edit/delete actions, and client-side pagination (5 rows per page, resets on filter/search).
 - `src/pages/admin/AdminSectionPage.tsx` — placeholder for admin sections that are not built yet.
 - `src/features/catalog/types/catalog.ts` — TypeScript shapes matching the backend responses (`Product`, `ProductVariant`, `Review`, `Category`).
 - `src/features/catalog/constants.ts` — `PRODUCT_IMAGE_PLACEHOLDER` used when a product has no `imageUrl`.
@@ -143,6 +146,7 @@ If a request returns `401` while a token was sent, `http.ts` clears the stored s
 - The Add Variant button opens a validated form modal (`react-hook-form` + `zod`) for product, SKU, variant name, price, cost, stock quantity and active flag (create uses `POST /api/product-variants`, edit uses `PUT /api/product-variants/{id}`). The trash icon opens a delete confirmation (`DELETE /api/product-variants/{id}`). Saves/deletes invalidate the admin, catalog and overview queries and show backend errors in the dialog (e.g. duplicate SKU `409`).
 - `InventoryPage` loads the stock ledger through `useAdminInventory` (`GET /api/inventory`, `/api/product-variants/admin`, `/api/customer`), mapping `variantId` to SKU and `createdBy` to customer name. It shows Total Units, Low Stock (1–5 units) and Out of Stock (0) cards; filter tabs All / Restock / Order / Adjustment (`sale` rows show as "Order"); search by variant SKU/ID, order ID or user. The table lists variant, signed change quantity (negative crimson, positive `+`), reason badge, order ID (`—` when null), creator, note and `YYYY-MM-DD HH:mm` timestamp. "+ Restock" opens a validated modal (variant, units, note) that posts `POST /api/inventory/adjustments` with reason `restock`, refreshes the ledger and stock-related queries, and shows backend errors (e.g. insufficient stock `409`).
 - `OrdersPage` loads orders through `useAdminOrders` (`GET /api/order`, newest first). It shows Total Orders, Pending and Stock Applied (paid/shipped/delivered) cards; filter tabs All / Paid / Shipped / Pending; and search by customer name or shipping city. The left table lists customer, status badge (Paid/Shipped light gray fill, Pending outlined), total, stock applied (Yes/No) and created date; clicking a row (or pressing Enter/Space) selects it, with the first visible row selected by default. The right detail panel shows status, customer, address ID (`ADDR-{shippingAddressId}` or `—`), recipient, phone, address line, city, province, subtotal, red discount, total, stock applied and created/updated timestamps. The "+ New Order" button is not wired yet.
+- `OrderItemsPage` loads real line items through `useAdminOrderItems` (`GET /api/order-items`, `/api/order`, `/api/product-variants/admin`, `/api/product`). Stats show line item count, total units and gross total (sum of quantity × unit price). Filter tabs All / Paid / Shipped / Pending match the parent order's status, and search matches order ID (`#1048` or `1048`), variant SKU or numeric ID, and product/variant name. The discount column shows the product's current `discountPercentage` as a red badge (or `—`); line totals use the stored unit price snapshot. "+ Add Item" opens a validated modal (order, variant, quantity) that posts `POST /api/order-items`; editing opens the same modal prefilled (`PUT /api/order-items/{id}`), and deleting opens a confirmation (`DELETE /api/order-items/{id}`). Backend errors (e.g. duplicate variant in order `409`, insufficient stock `409`) appear in the dialog. Mutations refresh order-items, orders, overview, inventory, variants, products and catalog queries. The table is paginated client-side to 5 line items per page with numbered pages, Previous/Next buttons and a "Showing X–Y of Z" footer; changing the filter tab or search resets to page 1, and the current page is clamped when items are deleted.
 
 ## Styling rules
 
@@ -195,7 +199,7 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [x] Admin Product Variants page with live stats, filters, search, cost/price formatting, status badges and full CRUD (add/edit/delete)
 - [x] Admin Inventory page with ledger table, reason filters, search, stock stat cards and a Restock modal
 - [x] Admin Orders page with orders table, status filters, search and a live order detail panel
-- [x] Admin Order Items page with mock line items, stat cards, status tabs, combined search and a responsive table (API wiring and "+ Add Item" are still pending)
+- [x] Admin Order Items page wired to the backend with live stats, status tabs, combined search, responsive table, full CRUD (add/edit/delete) and pagination (5 per page)
 - [x] Admin product image upload from device (Cloudinary via `POST /api/product/{id}/image`) instead of an image URL field
 
 ## What to build next
@@ -208,7 +212,6 @@ Do not use `docker compose down -v` anywhere in this project — it would delete
 - [ ] Order history page (`GET /api/order`)
 - [ ] Profile page (`GET /api/customer/me`, `PUT /api/customer/me`)
 - [ ] Protect pages that need login and redirect to `/login`
-- [ ] Wire the admin Order Items page to `GET /api/order-item` and its "+ Add Item" button
 - [ ] Admin pages beyond Overview, Products, Variants, Inventory, Orders and Order Items: categories, payments, customers, shipments
 - [ ] Wire the "+ New Order" button on the admin Orders page (`POST /api/order`)
 - [ ] PayWay payment flow in the checkout
